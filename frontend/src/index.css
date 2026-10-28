@@ -1,9 +1,21 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&display=swap');
+
 @import "tailwindcss";
 
+@theme {
+    --font-bricolage: "Bricolage Grotesque", sans-serif;
+    --font-hanken: "Hanken Grotesk", sans-serif;
+}
 
 @layer base{
     html, body{
         @apply w-full h-full;
     }
+}
 
+@layer components{
+    .input-code-box{
+        @apply border border-[#D9D6CF] p-2 rounded-xl text-center focus:border-[#4B4FE0] outline-none caret-transparent;
+    }
 }

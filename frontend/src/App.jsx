@@ -1,10 +1,17 @@
 import "./pages/SignUp.jsx";
 import SignUp from "./pages/SignUp.jsx";
+import SignIn from "./pages/SignIn.jsx";
+import Verification from "./pages/Verification.jsx";
+import { Routes, Route } from 'react-router'; 
 
 function App(){
     return (
         <>
-        <SignUp/>
+        <Routes>
+            <Route path="/" element={<SignIn />}></Route>
+            <Route path="/signup" element={<SignUp />}></Route>
+            <Route path="/ver" element={<Verification />}></Route>
+        </Routes>
         </>
     );
 }
