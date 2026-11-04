@@ -41,7 +41,7 @@ function SignIn() {
         </div>
 
         <div className="bg-[#171A24] h-full">
-          <Design></Design>
+          <Design />
         </div>
       </div>
     </>

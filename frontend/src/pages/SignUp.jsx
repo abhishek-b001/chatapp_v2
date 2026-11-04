@@ -101,7 +101,7 @@ function SignUp() {
           </div>
         </div>
         <div className="bg-[#171A24]">
-          <Design></Design>
+          <Design />
         </div>
       </div>
     </>

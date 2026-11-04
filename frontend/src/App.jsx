@@ -2,7 +2,7 @@ import "./pages/SignUp.jsx";
 import SignUp from "./pages/SignUp.jsx";
 import SignIn from "./pages/SignIn.jsx";
 import Verification from "./pages/Verification.jsx";
-import ChatScreen from "./pages/ChatScreen.jsx";
+import ChatScreen from "./pages/ChatPage.jsx";
 import { Routes, Route } from 'react-router'; 
 
 function App(){
