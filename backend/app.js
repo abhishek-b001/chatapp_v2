@@ -1,7 +1,7 @@
 const http = require("http");
 const express = require("express");
-// const bodyParser = require("body-parser");
 const dotenv = require("dotenv");
+const cors = require("cors");
 
 // Local module
 const connectDB = require("./config/db.js");
@@ -11,13 +11,20 @@ const server = http.createServer(app);
 
 dotenv.config();
 
+app.use(cors({
+    origin: "http://localhost:5173"
+}));
+
+app.use(express.json());
+
+app.use(express.urlencoded({extended: true}));
+
 app.get('/', (req, res)=> {
     console.log("All good.");
     res.end();
 });
 
 const PORT = process.env.PORT;
-
 
 server.listen(PORT, async ()=> {
     await connectDB();
