@@ -5,10 +5,10 @@ const cors = require("cors");
 
 // Local module
 const connectDB = require("./config/db.js");
+const authRouter = require("./routes/authRoute.js");
 
 const app = express();
 const server = http.createServer(app);
-
 dotenv.config();
 
 app.use(cors({
@@ -19,10 +19,7 @@ app.use(express.json());
 
 app.use(express.urlencoded({extended: true}));
 
-app.get('/', (req, res)=> {
-    console.log("All good.");
-    res.end();
-});
+app.use("/api/auth", authRouter);
 
 const PORT = process.env.PORT;
 
