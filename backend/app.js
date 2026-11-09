@@ -15,8 +15,8 @@ app.use(cors({
     origin: "http://localhost:5173"
 }));
 
+//body-parser is included in express
 app.use(express.json());
-
 app.use(express.urlencoded({extended: true}));
 
 app.use("/api/auth", authRouter);

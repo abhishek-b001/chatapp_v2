@@ -1,27 +1,29 @@
 const User = require("../models/User.js");
 
-exports.createAcc = async (req, res, next) => {
-
+exports.createAcc = async (req, res) => {
+    // console.log(req.file.buffer.toString('base64'));
     try{
         const {fullname, username, about, phonenumber} = req.body;
+        const photoBase64 = req.file ? req.file.buffer.toString('base64') : null;
+
         const user = new User({
             fullname,
             username,
             about,
-            phonenumber
+            phonenumber,
+            photo: photoBase64
         });
 
         await user.save();
-        console.log("saving user to DB");
 
-        res.status(201).json({
-            message: "Successfully saved User",
-            user: fullname
+        res.status(202).json({
+            message: "Successfully form is saved",
+            student: user
         });
-        
-    } catch(err){
-        res.status(402).json(err.message);
+    } catch (err){
+        res.status(500).json({
+            message: err.message
+        })
     }
     
-    return;
 }
