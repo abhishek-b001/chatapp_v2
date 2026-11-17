@@ -57,7 +57,15 @@ exports.signupCheck= [
         .withMessage("Phone number must contain 10 digits")
         .bail()
         .isMobilePhone("en-IN", { strictMode: true })
-        .withMessage("Phone number only allowed with +91"),
+        .withMessage("Phone number only allowed with +91")
+        .bail()
+        .custom(async (value) =>  {
+            const existing = await User.findOne({phonenumber: value});
+
+            if (existing){
+                throw new Error("Account with this phonenumber is already Exist.")
+            }
+        }),
 
 
     (req, res, next) => {
