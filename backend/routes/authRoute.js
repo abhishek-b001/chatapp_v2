@@ -17,8 +17,9 @@ const upload = multer({storage});
 
 // Local
 const {createAcc} = require("../controllers/authController.js");
+const {signupCheck} = require("../middlewares/signupcheck.js");
 
 
-authRouter.post("/signup", upload.single('photo'), createAcc);
+authRouter.post("/signup", upload.single('photo'), signupCheck, createAcc);
 
 module.exports = authRouter;

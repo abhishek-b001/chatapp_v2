@@ -18,7 +18,7 @@ const userSchema = new mongoose.Schema({
     phonenumber: {
         type: String,
         required: true,
-        maxLength: 12,
+        maxLength: 13,
         unique: true
     },
 }, {
