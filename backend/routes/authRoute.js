@@ -16,10 +16,12 @@ const storage = multer.memoryStorage();
 const upload = multer({storage});
 
 // Local
-const {createAcc} = require("../controllers/authController.js");
+const {createTempAcc, verifyOtp, saveAcc, sendOtp} = require("../controllers/authController.js");
 const {signupCheck} = require("../middlewares/signupcheck.js");
 
 
-authRouter.post("/signup", upload.single('photo'), signupCheck, createAcc);
+authRouter.post("/signup", upload.single('photo'), signupCheck, createTempAcc);
+authRouter.post("/verify", verifyOtp, saveAcc );
+authRouter.post("/resend-otp", sendOtp);
 
 module.exports = authRouter;
