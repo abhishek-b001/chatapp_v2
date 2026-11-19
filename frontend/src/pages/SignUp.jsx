@@ -3,12 +3,15 @@ import Design from "../components/Design.jsx";
 import { useState } from "react";
 import axios from "axios";
 
+// Dispatch to set or store value
+import { useDispatch } from "react-redux";
+
 //Local
 const API = import.meta.env.VITE_Server;
+import { setPendingForm } from "../redux/slices/pendingFormSlice.js";
 
 function SignUp() {
 
-  const navigate = useNavigate();
   const [photoImage, setPhotoImage] = useState(null);
   const [fullName, setFullName] = useState("");
   const [userName, setUserName] = useState("");
@@ -16,6 +19,8 @@ function SignUp() {
   const [phonenumber, setPhonenumber] = useState(""); 
   const [callingCode, setCallingCode] = useState("+91");
   const [error, setError] = useState([]) ;
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -39,10 +44,22 @@ function SignUp() {
       );
 
       console.log(response);
-      navigate("/verify");
+      if (response.data.success){
+        dispatch(setPendingForm(response.data.data));
+
+        if (response.data.expiresAt){
+          dispatch(setPendingForm({
+              ...response.data.data,
+              expiresAt: response.data.expiresAt
+          }));
+        }
+        navigate("/verify");
+      }      
 
     } catch (err) {
       if (err.response?.data?.error) {
+          console.log("Error: ", err.response.data.error);
+          // console.log("Response: ", response);
           setError(err.response.data.error);
       } else {
           setError(["Something went wrong. Please try again."]);

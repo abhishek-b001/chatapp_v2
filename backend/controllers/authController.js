@@ -36,16 +36,19 @@ exports.createTempAcc = async (req, res) => {
 
         await pendingForm.save();
 
-        await OtpSchema.create({
+        const otpExpiresAt = new Date(Date.now() + 2 * 60 * 1000);
+
+        const otpData = await OtpSchema.create({
             phonenumber,
             otpHash,
-            expiresAt: new Date(Date.now() + 2 * 60 * 1000),
-        })
+            expiresAt: otpExpiresAt
+        });
 
         return res.status(201).json({
             success: true,
             message: "OTP sent successfully.",
-            data: pendingForm
+            data: pendingForm,
+            expiresAt: otpData.expiresAt
         });
 
     } catch (err) {
@@ -260,6 +263,7 @@ exports.sendOtp = async (req, res) => {
             return res.status(200).json({
                 success: true,
                 message: "OTP sent successfully.",
+                expiresAt: otpData.expiresAt,
                 remainingResends: 3 - otpData.resendCount
             });
         }

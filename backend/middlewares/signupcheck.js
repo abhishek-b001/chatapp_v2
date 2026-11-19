@@ -1,5 +1,6 @@
 const {body, validationResult} = require("express-validator")
 const User = require("../models/User.js");
+const OTP = require("../models/Otp.js");
 
 exports.signupCheck= [
     body("photo")
@@ -60,9 +61,11 @@ exports.signupCheck= [
         .withMessage("Phone number only allowed with +91")
         .bail()
         .custom(async (value) =>  {
-            const existing = await User.findOne({phonenumber: value});
+            const existingUser = await User.findOne({phonenumber: value});
+            const existingSlot = await OTP.findOne({phonenumber: value});
 
-            if (existing){
+
+            if (existingUser || existingSlot){
                 throw new Error("Account with this phonenumber is already Exist.")
             }
         }),

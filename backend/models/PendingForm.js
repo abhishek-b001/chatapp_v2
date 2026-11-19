@@ -14,7 +14,6 @@ const pendingFormSchema = new mongoose.Schema({
     username: {
         type: String,
         required: true,
-        unique: true
     },
 
     about: String,
@@ -23,7 +22,6 @@ const pendingFormSchema = new mongoose.Schema({
         type: String,
         required: true,
         maxLength: 13,
-        unique: true
     },
 
     registrationExpiresAt: {
