@@ -1,35 +1,37 @@
 const mongoose = require("mongoose");
 
-const pendingFormSchema = new mongoose.Schema({
+const pendingFormSchema = new mongoose.Schema(
+  {
     photo: {
-        type: String,
-        default: "none"
+      type: String,
+      default: "none",
     },
 
     fullname: {
-        type: String,
-        required: true
+      type: String,
+      required: true,
     },
 
     username: {
-        type: String,
-        required: true,
+      type: String,
+      required: true,
     },
 
     about: String,
 
     phonenumber: {
-        type: String,
-        required: true,
-        maxLength: 13,
+      type: String,
+      required: true,
+      maxLength: 13,
     },
 
     registrationExpiresAt: {
-        type: Date,
-        required: true
-    }
-
-}, { timestamps: true });
+      type: Date,
+      required: true,
+    },
+  },
+  { timestamps: true },
+);
 
 const pendingForm = mongoose.model("PendingForm", pendingFormSchema);
 module.exports = pendingForm;

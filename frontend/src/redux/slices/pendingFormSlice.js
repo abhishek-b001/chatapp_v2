@@ -1,22 +1,22 @@
 import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
-    data: null
+  data: null,
 };
 
 const pendingFormSlice = createSlice({
-    name: "pendingForm",
-    initialState,
+  name: "pendingForm",
+  initialState,
 
-    reducers: {
-        setPendingForm: (state, action) => {
-            state.data = action.payload;
-        },
+  reducers: {
+    setPendingForm: (state, action) => {
+      state.data = action.payload;
+    },
 
-        clearPendingForm: (state) => {
-            state.data = null;
-        }
-    }
+    clearPendingForm: (state) => {
+      state.data = null;
+    },
+  },
 });
 
 export const { setPendingForm, clearPendingForm } = pendingFormSlice.actions;
