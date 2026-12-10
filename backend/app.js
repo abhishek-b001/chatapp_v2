@@ -7,6 +7,7 @@ const cookieParser = require("cookie-parser");
 // Local module
 const connectDB = require("./config/db.js");
 const authRouter = require("./routes/authRoute.js");
+const chatRouter = require("./routes/chatRoute.js");
 
 const app = express();
 const server = http.createServer(app);
@@ -26,6 +27,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api/auth", authRouter);
+app.use("/api/chat", chatRouter);
 
 const PORT = process.env.PORT;
 

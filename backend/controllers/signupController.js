@@ -4,12 +4,30 @@ const bcrypt = require("bcrypt");
 // Local
 const PendingForm = require("../models/PendingForm.js");
 const User = require("../models/User.js");
+const Contact = require("../models/Contact.js");
 const OtpSchema = require("../models/Otp.js");
 const generateToken = require("../utils/tokenGenerator.js");
 
 exports.createTempAcc = async (req, res) => {
   try {
     const { fullname, username, about, phonenumber } = req.body;
+
+    //Check whether an OTP document already exists
+    const existingOtp = await OtpSchema.findOne({ phonenumber });
+
+    if (existingOtp) {
+      const existingPending = await PendingForm.findOne({ phonenumber });
+
+      if (existingPending) {
+        return res.status(200).json({
+          success: true,
+          message: "OTP session already exists.",
+          data: existingPending,
+          expiresAt: existingOtp.expiresAt,
+          remainingResends: 3 - existingOtp.resendCount,
+        });
+      }
+    }
 
     // code that changes file to base64
     const photoBase64 = req.file ? req.file.buffer.toString("base64") : null;
@@ -50,8 +68,10 @@ exports.createTempAcc = async (req, res) => {
       message: "OTP sent successfully.",
       data: pendingForm,
       expiresAt: otpData.expiresAt,
+      remainingResends: 3 - otpData.resendCount,
     });
   } catch (err) {
+    console.log(err.message);
     return res.status(500).json({
       success: false,
       message: "Internal server error.",
@@ -114,7 +134,7 @@ exports.verifyOtp = async (req, res, next) => {
     next();
   } catch (err) {
     console.log("verify-otp catch");
-
+    console.log(err.message);
     return res.status(500).json({
       success: false,
       message: "Internal server error.",
@@ -176,6 +196,11 @@ exports.saveAcc = async (req, res) => {
       phonenumber: pendingUser.phonenumber,
     });
 
+    // Create a Contact document for this user.
+    await Contact.create({
+      userId: user._id,
+    });
+
     // Generate JWT
     const token = generateToken(user._id);
 
@@ -195,6 +220,7 @@ exports.saveAcc = async (req, res) => {
       message: "OTP verified successfully. Account created.",
     });
   } catch (err) {
+    console.log(err.message);
     return res.status(500).json({
       success: false,
       message: "Internal server error.",
@@ -206,10 +232,9 @@ exports.saveAcc = async (req, res) => {
 exports.sendOtp = async (req, res) => {
   try {
     const { phonenumber } = req.body;
-    const max_attempts = 3;
-    const max_otp_expire = 60 * 1000;
 
     const pendingUser = await PendingForm.findOne({ phonenumber });
+
     if (!pendingUser) {
       return res.status(404).json({
         success: false,
@@ -226,51 +251,57 @@ exports.sendOtp = async (req, res) => {
       });
     }
 
-    if (pendingUser) {
-      if (pendingUser.registrationExpiresAt <= Date.now()) {
-        await pendingUser.deleteOne();
+    // Check registration session expiry
+    if (
+      !pendingUser.registrationExpiresAt ||
+      pendingUser.registrationExpiresAt.getTime() <= Date.now()
+    ) {
+      await pendingUser.deleteOne();
 
-        return res.status(410).json({
-          success: false,
-          message: "Registration session expired. Please register again.",
-        });
-      }
-
-      const diff = otpData.expiresAt - Date.now();
-
-      if (diff > 0) {
-        return res.status(429).json({
-          success: false,
-          message: `Please wait until OTP expires. Remaining time: ${diff}ms.`,
-        });
-      }
-
-      // Generates 6 digit otp
-      const otp = otpGenerator.generate(6, {
-        lowerCaseAlphabets: false,
-        upperCaseAlphabets: false,
-        specialChars: false,
+      return res.status(410).json({
+        success: false,
+        message: "Registration session expired. Please register again.",
       });
+    }
 
-      console.log("/sendOTP: ", otp, "\n");
+    const diff = new Date(otpData.expiresAt).getTime() - Date.now();
 
-      const otpHash = await bcrypt.hash(otp, 10);
-
-      otpData.otpHash = otpHash;
-      otpData.expiresAt = new Date(Date.now() + 60 * 1000);
-      otpData.attempts = 0;
-      otpData.resendCount += 1;
-
-      await otpData.save();
-
-      return res.status(200).json({
-        success: true,
-        message: "OTP sent successfully.",
+    // OTP is still active: return its actual expiry time
+    if (diff > 0) {
+      return res.status(429).json({
+        success: false,
+        message: `Please wait until OTP expires. Remaining time: ${diff}ms.`,
         expiresAt: otpData.expiresAt,
         remainingResends: 3 - otpData.resendCount,
       });
     }
+
+    // Generate new OTP
+    const otp = otpGenerator.generate(6, {
+      lowerCaseAlphabets: false,
+      upperCaseAlphabets: false,
+      specialChars: false,
+    });
+
+    console.log("/sendOTP: ", otp, "\n");
+
+    const otpHash = await bcrypt.hash(otp, 10);
+
+    otpData.otpHash = otpHash;
+    otpData.expiresAt = new Date(Date.now() + 60 * 1000);
+    otpData.attempts = 0;
+    otpData.resendCount += 1;
+
+    await otpData.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "OTP sent successfully.",
+      expiresAt: otpData.expiresAt,
+      remainingResends: 3 - otpData.resendCount,
+    });
   } catch (err) {
+    console.log(err.message);
     return res.status(500).json({
       success: false,
       message: "Internal server error.",

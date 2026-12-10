@@ -1,24 +1,25 @@
-import avatar1 from "../assets/avatar-dummy.jpg";
 import Sidebar from "../components/ChatPage/Leftside/Sidebar.jsx";
 import MessageScreen from "../components/ChatPage/Rightside/MessageScreen.jsx";
 import { LogOut } from "lucide-react";
 
 import { useNavigate } from "react-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { setContacts, setMyself } from "../redux/slices/chatSlice.js";
 import API from "../api/axios.js";
 
 function ChatPage() {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
+  const dispatch = useDispatch();
 
   // Check user session
   useEffect(() => {
     const checkSession = async () => {
       try {
         const response = await API.get("/auth/me");
-
-        if (response.data.success) {
-          setUser(response.data.user);
+        const { success, user } = response.data;
+        if (success) {
+          dispatch(setMyself(user));
         }
       } catch (err) {
         console.log("Error on /chat: \n", err.response.data);
@@ -32,7 +33,30 @@ function ChatPage() {
     };
 
     checkSession();
-  }, [navigate]);
+  }, [navigate, dispatch]);
+
+  // Taking user Details
+  const user = useSelector((state) => {
+    return state.chatAction.myProfile;
+  });
+
+  useEffect(() => {
+    if (!user?.phonenumber) return;
+    // console.log(user);
+    const bringContacts = async () => {
+      const response = await API.get("/chat/me", {
+        params: {
+          phonenumber: user.phonenumber,
+        },
+      });
+
+      const { contacts } = response.data;
+
+      dispatch(setContacts(contacts));
+    };
+
+    bringContacts();
+  }, [dispatch, user]);
 
   // Logout
   const handleLogout = async () => {
@@ -66,7 +90,7 @@ function ChatPage() {
             <div className="flex items-center gap-2">
               <p>{user.fullname}</p>
               <img
-                src={avatar1}
+                src={`data:image/jpeg;base64,${user.photo}`}
                 alt="man"
                 className="w-9 h-9 rounded-full object-cover"
               />

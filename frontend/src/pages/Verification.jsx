@@ -236,7 +236,14 @@ function Verification() {
       }
     } catch (err) {
       console.log("Resend OTP error:", err.response?.data || err);
+      if (err.response?.data?.expiresAt) {
+        setExpiresAt(err.response.data.expiresAt);
+        setCurrentTime(Date.now());
 
+        if (err.response.data.remainingResends !== undefined) {
+          setRemainingResends(err.response.data.remainingResends);
+        }
+      }
       setError(
         err.response?.data?.message ||
           err.response?.data?.error ||

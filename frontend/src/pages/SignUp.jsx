@@ -40,21 +40,19 @@ function SignUp() {
 
       console.log(response);
       if (response.data.success) {
-        dispatch(setPendingForm(response.data.data));
+        dispatch(
+          setPendingForm({
+            ...response.data.data,
+            expiresAt: response.data.expiresAt,
+          }),
+        );
 
-        if (response.data.expiresAt) {
-          dispatch(
-            setPendingForm({
-              ...response.data.data,
-              expiresAt: response.data.expiresAt,
-            }),
-          );
-        }
         navigate("/verify", {
           state: {
             authType: "signup",
             phonenumber: callingCode + phonenumber,
             expiresAt: response.data.expiresAt,
+            remainingResends: response.data.remainingResends,
           },
         });
       }

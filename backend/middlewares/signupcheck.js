@@ -59,11 +59,11 @@ exports.signupCheck = [
     .bail()
     .custom(async (value) => {
       const existingUser = await User.findOne({ phonenumber: value });
-      const existingSlot = await OTP.findOne({ phonenumber: value });
 
-      if (existingUser || existingSlot) {
+      if (existingUser) {
         throw new Error("Account with this phonenumber is already Exist.");
       }
+      return true;
     }),
 
   (req, res, next) => {
