@@ -4,11 +4,12 @@ const Connection = require("../models/Connection.js");
 
 // This will bring the User & contacts information.
 exports.getMe = async (req, res) => {
+  // Request: /api/chat/me?phonenumber=+91xxxxxxx
   const { phonenumber } = req.query;
 
   try {
+    // 1. Find the user
     const user = await User.findOne({ phonenumber }).select("fullname photo");
-    console.log(user);
 
     if (!user) {
       return res.status(404).json({
@@ -17,7 +18,10 @@ exports.getMe = async (req, res) => {
       });
     }
 
-    const contactList = await Contact.findOne({ userId: user._id });
+    // 2. Find the user's Contact document
+    const contactList = await Contact.findOne({
+      userId: user._id,
+    });
 
     if (!contactList) {
       return res.status(200).json({
@@ -27,38 +31,62 @@ exports.getMe = async (req, res) => {
       });
     }
 
-    // If we have contactlist present, that means to return those all contacts.
+    // 3. Find connections in BOTH directions
     const connections = await Connection.find({
-      userId: contactList._id,
-      status: "accepted",
-    }).populate({
-      // Gone into ContactId, not to take Id but its inner content.
-      path: "contactId",
-      populate: {
-        // Gone into UserId, not to take its id, but for its info bcz Information is not directly present in the Contact Model.
+      $or: [{ userId: contactList._id }, { contactId: contactList._id }],
+      status: { $in: ["accepted", "pending"] },
+    })
+      .populate({
         path: "userId",
-        select: "fullname photo username about",
-      },
-    });
+        populate: {
+          path: "userId",
+          select: "fullname photo username about",
+        },
+      })
+      .populate({
+        path: "contactId",
+        populate: {
+          path: "userId",
+          select: "fullname photo username about",
+        },
+      });
 
-    // Now returning contact list information to the user.
-    const contacts = connections.map((connection) => {
-      const contact_id = connection.contactId.userId._id;
-      const contact_fullname = connection.contactId.userId.fullname;
-      const contact_photo = connection.contactId.userId.photo;
-      const contact_about = connection.contactId.userId.about;
+    // 4. Extract the OTHER person's information
+    const contacts = connections
+      .map((connection) => {
+        let otherContact;
 
-      return {
-        contact_id,
-        contact_fullname,
-        contact_photo,
-        contact_about,
-      };
-    });
+        // If current user is in userId,
+        // the other person is in contactId.
+        if (connection.userId?._id.toString() === contactList._id.toString()) {
+          otherContact = connection.contactId;
+        }
 
-    return res.status(202).json({
+        // Otherwise, current user is in contactId,
+        // so the other person is in userId.
+        else {
+          otherContact = connection.userId;
+        }
+
+        // Protect against missing populated documents
+        if (!otherContact || !otherContact.userId) {
+          return null;
+        }
+
+        return {
+          contact_id: otherContact.userId._id,
+          contact_fullname: otherContact.userId.fullname,
+          contact_photo: otherContact.userId.photo,
+          contact_about: otherContact.userId.about,
+          contact_status: connection.status,
+        };
+      })
+      .filter(Boolean);
+
+    // 5. Return user and contacts
+    return res.status(200).json({
       success: true,
-      user: user,
+      user,
       contacts,
     });
   } catch (err) {
@@ -66,7 +94,7 @@ exports.getMe = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: err || "Internal server error",
+      message: err.message || "Internal server error",
     });
   }
 };
@@ -74,36 +102,22 @@ exports.getMe = async (req, res) => {
 // New route to send request to the contact.
 exports.searchSelectContact = async (req, res) => {
   // This time the sender is me - (as I am sending requests to other).
-  const { sender_username, receiver_username } = req.body;
+  const myId = req.userId;
+  const { receiverId } = req.body;
   try {
-    // Note who is sending the request.
-    const sender = await User.findOne({
-      username: sender_username,
-    });
-
-    if (!sender) {
+    if (!myId || !receiverId) {
       return res.status(404).json({
         status: false,
-        message: "Authenticated user not found",
-      });
-    }
-
-    // Find is the searching person exist.
-    const receiver = await User.findOne({ username: receiver_username });
-
-    if (!receiver) {
-      return res.status(404).json({
-        status: true,
-        message: "User does not exist",
+        message: "Send me both Ids",
       });
     }
 
     const senderContact = await Contact.findOne({
-      userId: sender._id,
+      userId: myId,
     });
 
     const receiverContact = await Contact.findOne({
-      userId: receiver._id,
+      userId: receiverId,
     });
 
     if (!senderContact || !receiverContact) {
@@ -203,7 +217,7 @@ exports.actionOnRequest = async (req, res) => {
       await findConnection.save();
     } else if (action == "rejected") {
       findConnection.status = "rejected";
-      await findConnection.save();
+      await findConnection.deleteOne();
     }
 
     return res.status(202).json({
@@ -219,25 +233,54 @@ exports.actionOnRequest = async (req, res) => {
   }
 };
 
+// HELP by ChatGPT- regex: search for text patterns, options: search case-insensitive
 exports.searchUsers = async (req, res) => {
   const { username } = req.query;
+  const myId = req.userId;
 
-  // HELP by ChatGPT- regex: search for text patterns, options: search case-insensitive
   try {
+    const myContact = await Contact.findOne({ userId: myId });
+
+    // Find all connections
+    // {userId, status, contactId}
+    const connections = await Connection.find({
+      $or: [{ userId: myContact._id }, { contactId: myContact._id }],
+    });
+
+    // Now find only those Ids which are our contacts, in connections
+    // all contacts- {ids...}
+    const connectedContactsIds = connections.map((contact) => {
+      return contact.userId.toString() == myContact._id.toString()
+        ? contact.contactId
+        : contact.userId;
+    });
+
+    // Lets find now, all userIds - {ids,...}
+    const connectedUsers = await Contact.find({
+      _id: { $in: connectedContactsIds },
+    }).select("userId");
+
+    // Turn the {{_id, userId}, {_id, userId}, ...} -> [userId, ...]
+    const excludedIdList = connectedUsers.map((contact) => {
+      return contact.userId;
+    });
+
     const users = await User.find({
+      _id: { $nin: [myId, ...excludedIdList] },
       username: {
         $regex: `^${username}`,
         $options: "i",
       },
     }).select("fullname username photo");
+
     // console.log(typeof users);
     return res.status(200).json({
-      success: true,
+      status: true,
       users,
     });
   } catch (err) {
     return res.status(500).json({
-      success: false,
+      status: false,
       message: err.message,
     });
   }

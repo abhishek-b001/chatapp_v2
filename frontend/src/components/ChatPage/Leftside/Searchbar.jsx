@@ -1,10 +1,11 @@
-import { Search } from "lucide-react";
+import { Search, UserRoundCheck, UserRoundPlus } from "lucide-react";
 import { useState, useEffect } from "react";
 import API from "../../../api/axios.js";
 
 function Searchbar() {
   const [searchname, setSearchname] = useState("");
   const [searchResults, setSearchResults] = useState([]);
+  const [requestSentTo, setRequestSentTo] = useState(null);
 
   const handleChange = (e) => {
     setSearchname(e.target.value);
@@ -25,6 +26,25 @@ function Searchbar() {
 
     getSearchUsers();
   }, [searchname]);
+
+  const handleSubmit = async (user) => {
+    const response = await API.post("/chat/me/search", {
+      receiverId: user._id,
+    });
+
+    const { status, message } = response.data;
+
+    if (status) {
+      setRequestSentTo(user._id);
+
+      setTimeout(() => {
+        setSearchname("");
+        setRequestSentTo(null);
+      }, 2500);
+    } else {
+      alert(message);
+    }
+  };
 
   return (
     <>
@@ -51,7 +71,7 @@ function Searchbar() {
               searchResults.map((user) => (
                 <div
                   key={user._id}
-                  className="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer"
+                  className="flex items-center gap-3 p-3 hover:bg-gray-50"
                 >
                   <img
                     src={
@@ -67,6 +87,25 @@ function Searchbar() {
                     <p className="text-sm font-medium">{user.fullname}</p>
                     <p className="text-xs text-gray-500">@{user.username}</p>
                   </div>
+
+                  <button
+                    onClick={() => handleSubmit(user)}
+                    className=" ml-auto cursor-pointer"
+                  >
+                    {requestSentTo === user._id ? (
+                      <UserRoundCheck
+                        size={30}
+                        strokeWidth={1.5}
+                        className="text-green-400"
+                      />
+                    ) : (
+                      <UserRoundPlus
+                        size={30}
+                        strokeWidth={1.5}
+                        className="text-blue-500"
+                      />
+                    )}
+                  </button>
                 </div>
               ))
             ) : (

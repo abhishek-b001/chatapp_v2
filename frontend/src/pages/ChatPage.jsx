@@ -40,6 +40,7 @@ function ChatPage() {
     return state.chatAction.myProfile;
   });
 
+  // Bring Contacts
   useEffect(() => {
     if (!user?.phonenumber) return;
     // console.log(user);
@@ -51,6 +52,7 @@ function ChatPage() {
       });
 
       const { contacts } = response.data;
+      console.log("Contacts of /chat/me: ", contacts);
 
       dispatch(setContacts(contacts));
     };
@@ -77,7 +79,7 @@ function ChatPage() {
 
   return (
     <>
-      <div className="px-8 pt-7 pb-8 bg-[#FAF9F7] h-screen w-full flex flex-col">
+      <div className="px-8 pt-7 pb-8 bg-[#FAF9F7] h-screen w-full flex flex-col overflow-hidden">
         {/* Heading */}
         <div className="flex justify-between items-center text-[#202D28]">
           <h1 className="font-inter font-[650] text-[24px]">keep between</h1>
@@ -104,7 +106,7 @@ function ChatPage() {
           </div>
         </div>
 
-        <div className="flex flex-1 border-[1.5px] border-[#E1E3DB] mt-4 rounded-2xl bg-[#F5F4F1]">
+        <div className="flex flex-1 min-h-0 overflow-hidden border-[1.5px] border-[#E1E3DB] mt-4 rounded-2xl bg-[#F5F4F1]">
           {/* Sidebar */}
           <Sidebar />
 

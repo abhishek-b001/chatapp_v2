@@ -1,50 +1,79 @@
-import blank from "../../../assets/black.png";
 import Messages from "./Messages.jsx";
 import TypingBox from "./TypingBox.jsx";
+import { useSelector } from "react-redux";
 
-function MessageScreen(){
-    return(
+function MessageScreen() {
+  const receipent = useSelector((state) => state.chatAction.receipent);
+
+  const messages = useSelector((state) => state.chatAction.messages);
+
+  const myProfile = useSelector((state) => state.chatAction.myProfile);
+
+  const messagesLoading = useSelector(
+    (state) => state.chatAction.messagesLoading,
+  );
+
+  return (
+    <main className="flex flex-col flex-1 min-h-0 overflow-hidden font-inter bg-white text-[#202D28] rounded-r-2xl">
+      {!receipent ? (
+        <div className="flex flex-1 justify-center items-center">
+          <h1>Open any Chat, to see or start Conversation</h1>
+        </div>
+      ) : (
         <>
-            <main className="flex flex-col flex-1 font-inter bg-[#FFFFFF] text-[#202D28] rounded-r-2xl">
+          {/* Header */}
+          <div className="flex items-center justify-between border-b-[1.5px] border-[#E1E3DB] p-4">
+            <div className="flex items-center gap-3">
+              <div className="relative w-12 h-12 shrink-0">
+                {receipent.contact_photo && (
+                  <img
+                    src={`data:image/jpeg;base64,${receipent.contact_photo}`}
+                    alt={receipent.contact_fullname}
+                    className="w-full h-full rounded-full object-cover"
+                  />
+                )}
+              </div>
 
-                {/* Header */}
-                <div className=" justify-self-start flex items-center justify-between border-b-[1.5px] border-[#E1E3DB] p-4">
+              <div className="flex flex-col">
+                <h1 className="text-[16px] font-semibold">
+                  {receipent.contact_fullname}
+                </h1>
+                <p className="text-[11px] text-gray-500">Online now</p>
+              </div>
+            </div>
 
-                    {/* Left: Avatar and user details */}
-                    <div className="flex items-center gap-3">
-                        <div className="relative w-12 h-12 shrink-0">
-                        <img
-                            src={blank}
-                            alt="Maya Chen"
-                            className="w-full h-full rounded-full object-cover"
-                        />
+            <h1 className="text-[18px] font-cormorant italic text-gray-500">
+              Just the two of you.
+            </h1>
+          </div>
 
-                        {/* Online indicator */}
-                        <div className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#638D68] border-2 border-white"></div>
-                        </div>
+          {/* Chat messages */}
+          <div className="flex flex-col flex-1 px-10 py-6 w-full text-[14px] overflow-y-auto min-h-0">
+            {messagesLoading ? (
+              <div className="flex flex-1 justify-center items-center">
+                <p className="text-gray-500">Loading messages...</p>
+              </div>
+            ) : messages.length === 0 ? (
+              <div className="flex flex-1 justify-center items-center">
+                <p className="text-gray-500">Let's start a conversation!</p>
+              </div>
+            ) : (
+              messages.map((message) => (
+                <Messages
+                  key={message._id}
+                  sender={message.senderId === myProfile._id}
+                  text={message.text}
+                  createdTime={message.createdAt}
+                />
+              ))
+            )}
+          </div>
 
-                        <div className="flex flex-col">
-                            <h1 className="text-[16px] font-semibold">Maya Chen</h1>
-                            <p className="text-[11px] text-gray-500">Online now</p>
-                        </div>
-                    </div>
-
-                    {/* Right: Conversation label */}
-                    <div className="flex items-center">
-                        <h1 className="text-[18px] font-cormorant italic text-gray-500">Just the two of you.</h1>
-                    </div>
-
-                </div>
-
-                {/* Chat messages */}
-                <Messages />
-
-                {/* Message Composer: Input box + Send button */}
-                <TypingBox />
-
-            </main>
+          <TypingBox />
         </>
-    )
+      )}
+    </main>
+  );
 }
 
 export default MessageScreen;
