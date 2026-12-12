@@ -1,11 +1,18 @@
 import { Search, UserRoundCheck, UserRoundPlus } from "lucide-react";
 import { useState, useEffect } from "react";
 import API from "../../../api/axios.js";
+import { useDispatch, useSelector } from "react-redux";
+import { setContacts } from "../../../redux/slices/contactSlice.js";
 
 function Searchbar() {
   const [searchname, setSearchname] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [requestSentTo, setRequestSentTo] = useState(null);
+  const dispatch = useDispatch();
+
+  const contacts = useSelector((state) => {
+    return state.contactList.contacts;
+  });
 
   const handleChange = (e) => {
     setSearchname(e.target.value);
@@ -32,7 +39,7 @@ function Searchbar() {
       receiverId: user._id,
     });
 
-    const { status, message } = response.data;
+    const { status, message, newConnection } = response.data;
 
     if (status) {
       setRequestSentTo(user._id);
@@ -40,6 +47,7 @@ function Searchbar() {
       setTimeout(() => {
         setSearchname("");
         setRequestSentTo(null);
+        dispatch(setContacts([...contacts, newConnection]));
       }, 2500);
     } else {
       alert(message);

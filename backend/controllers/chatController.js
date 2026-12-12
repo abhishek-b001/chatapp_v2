@@ -55,17 +55,20 @@ exports.getMe = async (req, res) => {
     const contacts = connections
       .map((connection) => {
         let otherContact;
+        let requestType;
 
         // If current user is in userId,
         // the other person is in contactId.
         if (connection.userId?._id.toString() === contactList._id.toString()) {
           otherContact = connection.contactId;
+          requestType = "sent";
         }
 
         // Otherwise, current user is in contactId,
         // so the other person is in userId.
         else {
           otherContact = connection.userId;
+          requestType = "received";
         }
 
         // Protect against missing populated documents
@@ -79,6 +82,7 @@ exports.getMe = async (req, res) => {
           contact_photo: otherContact.userId.photo,
           contact_about: otherContact.userId.about,
           contact_status: connection.status,
+          request_type: requestType,
         };
       })
       .filter(Boolean);
@@ -104,6 +108,10 @@ exports.searchSelectContact = async (req, res) => {
   // This time the sender is me - (as I am sending requests to other).
   const myId = req.userId;
   const { receiverId } = req.body;
+
+  console.log("MyID: ", myId);
+  console.log("ReceiverID: ", receiverId);
+
   try {
     if (!myId || !receiverId) {
       return res.status(404).json({
@@ -118,6 +126,9 @@ exports.searchSelectContact = async (req, res) => {
 
     const receiverContact = await Contact.findOne({
       userId: receiverId,
+    }).populate({
+      path: "userId",
+      select: "photo fullname about",
     });
 
     if (!senderContact || !receiverContact) {
@@ -138,6 +149,13 @@ exports.searchSelectContact = async (req, res) => {
     return res.status(202).json({
       status: true,
       message: "request successfully send.",
+      newConnection: {
+        contact_id: receiverContact.userId._id,
+        contact_fullname: receiverContact.userId.fullname,
+        contact_photo: receiverContact.userId.photo,
+        contact_about: receiverContact.userId.about,
+        contact_status: "pending",
+      },
     });
   } catch (err) {
     console.log(err);
@@ -150,8 +168,11 @@ exports.searchSelectContact = async (req, res) => {
 
 // New route to return response by accepting or rejecting the request.
 exports.actionOnRequest = async (req, res) => {
-  // This time the reciever is me - (as I am performing action on requests).
-  const { sender_username, receiver_username, action } = req.body;
+  // Logged-in user is the receiver.
+  const myId = req.userId;
+
+  // ID of the person who sent the request.
+  const { senderId, action } = req.body;
 
   try {
     const Actions = ["accepted", "rejected"];
@@ -163,27 +184,13 @@ exports.actionOnRequest = async (req, res) => {
       });
     }
 
-    const sender = await User.findOne({
-      username: sender_username,
-    });
-
-    const receiver = await User.findOne({
-      username: receiver_username,
-    });
-
-    if (!sender || !receiver) {
-      return res.status(404).json({
-        status: false,
-        message: "User not found",
-      });
-    }
-
+    // Finding sender contact id on basis of userId
     const senderContact = await Contact.findOne({
-      userId: sender._id,
+      userId: senderId,
     });
 
     const receiverContact = await Contact.findOne({
-      userId: receiver._id,
+      userId: myId,
     });
 
     if (!senderContact || !receiverContact) {
@@ -197,19 +204,13 @@ exports.actionOnRequest = async (req, res) => {
     const findConnection = await Connection.findOne({
       userId: senderContact._id,
       contactId: receiverContact._id,
+      status: "pending",
     });
 
     if (!findConnection) {
       return res
         .status(404)
         .json({ status: false, message: "Connection not found" });
-    }
-
-    if (findConnection.status !== "pending") {
-      return res.status(202).json({
-        status: true,
-        message: "Already actioned on request",
-      });
     }
 
     if (action == "accepted") {

@@ -1,5 +1,5 @@
 import { useSelector, useDispatch } from "react-redux";
-import Contact from "../../Contact";
+import Contact from "./Contact.jsx";
 import API from "../../../api/axios.js";
 import {
   setMessages,
@@ -15,7 +15,7 @@ function Contacts() {
 
   // Taking contacts in array
   const contacts = useSelector((state) => {
-    return state.chatAction.contacts;
+    return state.contactList.contacts;
   });
 
   const handleGetMessages = async (contact) => {
@@ -51,10 +51,7 @@ function Contacts() {
             return (
               <Contact
                 key={contact.contact_id}
-                photo={contact.contact_photo}
-                name={contact.contact_fullname}
-                about={contact.contact_about}
-                status={contact.contact_status}
+                data={contact}
                 selected={selectedContact == contact.contact_id}
                 onClick={() => handleGetMessages(contact)}
               />

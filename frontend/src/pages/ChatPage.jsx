@@ -5,7 +5,8 @@ import { LogOut } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { setContacts, setMyself } from "../redux/slices/chatSlice.js";
+import { setMyself } from "../redux/slices/chatSlice.js";
+import { setContacts } from "../redux/slices/contactSlice.js";
 import API from "../api/axios.js";
 
 function ChatPage() {
