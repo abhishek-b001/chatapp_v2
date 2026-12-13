@@ -1,6 +1,8 @@
 const User = require("../models/User.js");
 const Contact = require("../models/Contact.js");
 const Connection = require("../models/Connection.js");
+const Conversation = require("../models/Converstation.js");
+const Message = require("../models/Message.js");
 
 // This will bring the User & contacts information.
 exports.getMe = async (req, res) => {
@@ -87,11 +89,37 @@ exports.getMe = async (req, res) => {
       })
       .filter(Boolean);
 
+    const contactsWithTime = await Promise.all(
+      contacts.map(async (contact) => {
+        if (contact.contact_status !== "accepted") {
+          return { ...contact, lastMessageAt: null };
+        }
+
+        const conversation = await Conversation.findOne({
+          $or: [
+            { participant1: user._id, participant2: contact.contact_id },
+            { participant1: contact.contact_id, participant2: user._id },
+          ],
+        });
+
+        const latestMessage = conversation
+          ? await Message.findOne({ conversationId: conversation._id })
+              .sort({ createdAt: -1 })
+              .select("createdAt")
+          : null;
+
+        return {
+          ...contact,
+          lastMessageAt: latestMessage?.createdAt || null,
+        };
+      }),
+    );
+
     // 5. Return user and contacts
     return res.status(200).json({
       success: true,
       user,
-      contacts,
+      contacts: contactsWithTime,
     });
   } catch (err) {
     console.log(err);
@@ -109,9 +137,6 @@ exports.searchSelectContact = async (req, res) => {
   const myId = req.userId;
   const { receiverId } = req.body;
 
-  console.log("MyID: ", myId);
-  console.log("ReceiverID: ", receiverId);
-
   try {
     if (!myId || !receiverId) {
       return res.status(404).json({
@@ -122,6 +147,9 @@ exports.searchSelectContact = async (req, res) => {
 
     const senderContact = await Contact.findOne({
       userId: myId,
+    }).populate({
+      path: "userId",
+      select: "fullname photo about",
     });
 
     const receiverContact = await Contact.findOne({
@@ -140,11 +168,26 @@ exports.searchSelectContact = async (req, res) => {
 
     // if user, there make its status pending
     // Create a pending connection
-    await Connection.create({
+    const newRequest = await Connection.create({
       userId: senderContact._id,
       contactId: receiverContact._id,
       status: "pending",
     });
+
+    const requestData = {
+      contact_id: senderContact.userId._id,
+      contact_fullname: senderContact.userId.fullname,
+      contact_photo: senderContact.userId.photo,
+      contact_about: senderContact.userId.about,
+      contact_status: "pending",
+      request_type: "received",
+    };
+
+    // 3. Get Socket.IO instance
+    const io = req.app.get("io");
+
+    // 4. Notify receiver in real time
+    io.to(`user:${receiverId}`).emit("new_connection_request", requestData);
 
     return res.status(202).json({
       status: true,
@@ -217,9 +260,16 @@ exports.actionOnRequest = async (req, res) => {
       findConnection.status = "accepted";
       await findConnection.save();
     } else if (action == "rejected") {
-      findConnection.status = "rejected";
       await findConnection.deleteOne();
     }
+
+    // Notify the original sender.
+    const io = req.app.get("io");
+
+    io.to(`user:${senderId}`).emit("connection_request_updated", {
+      contact_id: myId,
+      action,
+    });
 
     return res.status(202).json({
       status: true,

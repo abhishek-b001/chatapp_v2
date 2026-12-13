@@ -1,6 +1,6 @@
 import { Check, X } from "lucide-react";
 import API from "../../../api/axios.js";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import {
   acceptContact,
   rejectContact,
@@ -9,6 +9,10 @@ import {
 function Contact(props) {
   const { data } = props;
   const dispatch = useDispatch();
+
+  const onlineUsers = useSelector((state) => state.contactList.onlineUsers);
+
+  const isOnline = onlineUsers.includes(String(data.contact_id));
 
   const onAccept = async (senderId) => {
     const response = await API.post("/chat/me/search/action", {
@@ -54,8 +58,14 @@ function Contact(props) {
           alt={data.contact_fullname || "User"}
           className="w-full h-full rounded-full object-cover"
         />
-        {/* Online Indicator */}
-        <div className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#638D68] border-2 border-white"></div>
+
+        {/* Online /Offline indicator */}
+        <div
+          title={isOnline ? "Online" : "Offline"}
+          className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
+            isOnline ? "bg-[#1eb12f]" : "bg-gray-400"
+          }`}
+        />
       </div>
 
       <div className="flex flex-col flex-1 gap-1 min-w-0">
@@ -66,43 +76,58 @@ function Contact(props) {
       </div>
 
       <div className="w-16 text-[9px] flex flex-col items-center gap-1 shrink-0">
-        <h1>9:45 AM</h1>
+        <h1>
+          {data.lastMessageAt
+            ? new Date(data.lastMessageAt).toLocaleTimeString("en-IN", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : ""}
+        </h1>
 
-        {data.contact_status === "pending" && (
+        {console.log("Contact card data:", data)}
+
+        {data?.contact_status?.toLowerCase() === "pending" && (
           <>
-            {/* Default: PENDING badge (hides on card hover) */}
-            <div className="group-hover:hidden bg-red-400 text-white rounded-sm text-center px-1.5 py-1 text-[10px] font-bold">
-              {data.request_type === "sent" ? "SENT" : "RECEIVED"}
-            </div>
+            {data?.request_type?.toLowerCase() !== "received" && (
+              <div className="bg-amber-500 text-white rounded-sm text-center px-1.5 py-1 text-[10px] font-bold">
+                SENT
+              </div>
+            )}
 
-            {/* Hover: Two action buttons with a small gap */}
-            <div className="hidden group-hover:flex items-center gap-1.5">
-              {/* Accept Button */}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onAccept?.(data.contact_id);
-                }}
-                className="p-1 rounded-md bg-[#638D68] text-white hover:bg-[#527757] transition-colors cursor-pointer"
-                title="Accept"
-              >
-                <Check className="w-3.5 h-3.5" />
-              </button>
+            {data?.request_type?.toLowerCase() === "received" && (
+              <>
+                <div className="group-hover:hidden bg-red-400 text-white rounded-sm text-center px-1.5 py-1 text-[10px] font-bold">
+                  RECEIVED
+                </div>
 
-              {/* Reject Button */}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onReject?.(data.contact_id);
-                }}
-                className="p-1 rounded-md bg-red-400 text-white hover:bg-red-500 transition-colors cursor-pointer"
-                title="Reject"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
+                <div className="hidden group-hover:flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onAccept?.(data.contact_id);
+                    }}
+                    className="p-1 rounded-md bg-[#638D68] text-white hover:bg-[#527757] transition-colors cursor-pointer"
+                    title="Accept"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onReject?.(data.contact_id);
+                    }}
+                    className="p-1 rounded-md bg-red-400 text-white hover:bg-red-500 transition-colors cursor-pointer"
+                    title="Reject"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </>
+            )}
           </>
         )}
       </div>

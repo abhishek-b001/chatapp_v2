@@ -5,13 +5,29 @@ import { LogOut } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { setMyself } from "../redux/slices/chatSlice.js";
-import { setContacts } from "../redux/slices/contactSlice.js";
+import { setMyself, addMessage } from "../redux/slices/chatSlice.js";
+import {
+  setContacts,
+  addContact,
+  acceptContact,
+  rejectContact,
+  setOnlineUsers,
+  setUserOnline,
+  setUserOffline,
+} from "../redux/slices/contactSlice.js";
 import API from "../api/axios.js";
+import { socket } from "../socket/socket.js";
 
 function ChatPage() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+
+  // Taking user Details
+  const user = useSelector((state) => {
+    return state.chatAction.myProfile;
+  });
+
+  const selectedContact = useSelector((state) => state.chatAction.receipent);
 
   // Check user session
   useEffect(() => {
@@ -36,11 +52,6 @@ function ChatPage() {
     checkSession();
   }, [navigate, dispatch]);
 
-  // Taking user Details
-  const user = useSelector((state) => {
-    return state.chatAction.myProfile;
-  });
-
   // Bring Contacts
   useEffect(() => {
     if (!user?.phonenumber) return;
@@ -60,6 +71,117 @@ function ChatPage() {
 
     bringContacts();
   }, [dispatch, user]);
+
+  // Setting Online/offline status of users.
+  useEffect(() => {
+    if (!user?._id) return;
+
+    const handleInitial = (ids) => {
+      dispatch(setOnlineUsers(ids));
+    };
+
+    const handleUpdate = ({ userId, isOnline }) => {
+      dispatch(isOnline ? setUserOnline(userId) : setUserOffline(userId));
+    };
+
+    socket.on("presence:initial", handleInitial);
+    socket.on("presence:update", handleUpdate);
+
+    socket.connect();
+
+    return () => {
+      socket.off("presence:initial", handleInitial);
+      socket.off("presence:update", handleUpdate);
+      socket.disconnect();
+    };
+  }, [user?._id, dispatch]);
+
+  // Real time request useEffect
+  useEffect(() => {
+    if (!user?._id) return;
+
+    const handleNewRequest = (requestData) => {
+      console.log("New connection request:", requestData);
+
+      dispatch(addContact(requestData));
+    };
+
+    socket.on("new_connection_request", handleNewRequest);
+
+    return () => {
+      socket.off("new_connection_request", handleNewRequest);
+    };
+  }, [user?._id, dispatch]);
+
+  // Real time messages update to receiver
+  useEffect(() => {
+    const handleNewMessage = (message) => {
+      console.log("Incoming message:", message);
+
+      // Check whether the message is from
+      // the contact currently open in chat.
+      if (String(message.senderId) === String(selectedContact?.contact_id)) {
+        dispatch(addMessage(message));
+      }
+    };
+
+    socket.on("new_message", handleNewMessage);
+
+    return () => {
+      socket.off("new_message", handleNewMessage);
+    };
+  }, [dispatch, selectedContact?.contact_id]);
+
+  // Web socket connection maker socket.connect()
+  useEffect(() => {
+    if (!user?._id) return;
+
+    // Always client makes request for upgrading connection & to disconnect connection.
+    // Like Client: I want to disconnect websocket.
+    socket.connect();
+
+    // Connection successful
+    socket.on("connect", () => {
+      console.log("Socket connected:", socket.id);
+    });
+
+    // Connection error
+    socket.on("connect_error", (err) => {
+      console.log("Socket connection error:", err.message);
+    });
+
+    // Call back, runs to optimize the bandwidth.
+    return () => {
+      socket.off("connect");
+      socket.off("connect_error");
+      socket.disconnect();
+    };
+  }, [user?._id]);
+
+  // Action notification on the request
+  // Listen for connection request updates
+  useEffect(() => {
+    const handleRequestUpdate = ({ contact_id, action }) => {
+      console.log("Connection request updated:", {
+        contact_id,
+        action,
+      });
+
+      if (action === "accepted") {
+        dispatch(acceptContact(contact_id));
+      }
+
+      if (action === "rejected") {
+        dispatch(rejectContact(contact_id));
+      }
+    };
+
+    socket.on("connection_request_updated", handleRequestUpdate);
+
+    return () => {
+      socket.off("connection_request_updated", handleRequestUpdate);
+    };
+  }, [dispatch]);
 
   // Logout
   const handleLogout = async () => {

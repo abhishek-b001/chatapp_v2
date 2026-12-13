@@ -28,7 +28,9 @@ exports.getMessages = async (req, res) => {
 
     const conv_id = conversation._id;
     // If conversation there, get All messages with respect to the participants
-    const messageList = await Message.find({ conversationId: conv_id });
+    const messageList = await Message.find({
+      conversationId: conv_id,
+    }).sort({ createdAt: 1 });
 
     return res.status(202).json({
       status: true,
@@ -87,11 +89,11 @@ exports.sendMessage = async (req, res) => {
       image: message.image,
     });
 
-    // If contain Image with message.
-    if (message.image) {
-      newMessage.image = message.image;
-      await newMessage.save();
-    }
+    // Get Socket.IO instance
+    const io = req.app.get("io");
+
+    // Send message to receiver
+    io.to(`user:${selectedContactId}`).emit("new_message", newMessage);
 
     return res.status(202).json({
       status: true,

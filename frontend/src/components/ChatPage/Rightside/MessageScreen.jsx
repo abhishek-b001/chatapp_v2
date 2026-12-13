@@ -1,8 +1,11 @@
 import Messages from "./Messages.jsx";
 import TypingBox from "./TypingBox.jsx";
 import { useSelector } from "react-redux";
+import { useEffect, useRef } from "react";
 
 function MessageScreen() {
+  const bottomRef = useRef(null);
+
   const receipent = useSelector((state) => state.chatAction.receipent);
 
   const messages = useSelector((state) => state.chatAction.messages);
@@ -12,6 +15,13 @@ function MessageScreen() {
   const messagesLoading = useSelector(
     (state) => state.chatAction.messagesLoading,
   );
+
+  // Whenever messages change, scroll to the latest one
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({
+      behavior: "smooth",
+    });
+  }, [messages]);
 
   return (
     <main className="flex flex-col flex-1 min-h-0 overflow-hidden font-inter bg-white text-[#202D28] rounded-r-2xl">
@@ -67,6 +77,8 @@ function MessageScreen() {
                 />
               ))
             )}
+
+            <div ref={bottomRef} />
           </div>
 
           <TypingBox />
