@@ -1,6 +1,7 @@
 const express = require("express");
 const authRouter = express.Router();
-const multer = require("multer");
+
+const { upload } = require("../config/cloudinary.js");
 
 // const storage = multer.diskStorage({
 //     destination: (req, file, cb) => {
@@ -10,10 +11,6 @@ const multer = require("multer");
 //         cb(null, Date.now() + "-" + file.originalname);
 //     }
 // })
-
-const storage = multer.memoryStorage();
-
-const upload = multer({ storage });
 
 // Local
 const {

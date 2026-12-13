@@ -7,6 +7,7 @@ const User = require("../models/User.js");
 const Contact = require("../models/Contact.js");
 const OtpSchema = require("../models/Otp.js");
 const generateToken = require("../utils/tokenGenerator.js");
+const { cloudinary } = require("../config/cloudinary.js");
 
 exports.createTempAcc = async (req, res) => {
   try {
@@ -31,6 +32,15 @@ exports.createTempAcc = async (req, res) => {
 
     // code that changes file to base64
     const photoBase64 = req.file ? req.file.buffer.toString("base64") : null;
+    const photoUri = `data:${req.file.mimetype};base64,${photoBase64}`;
+
+    const uploadedResult = await cloudinary.uploader.upload(photoUri, {
+      folder: "client_profile",
+    });
+
+    const { secure_url } = uploadedResult;
+
+    // return;
 
     // Generates 6 digit otp
     const otp = otpGenerator.generate(6, {
@@ -48,7 +58,7 @@ exports.createTempAcc = async (req, res) => {
       username,
       about,
       phonenumber,
-      photo: photoBase64,
+      photo: secure_url,
       registrationExpiresAt: new Date(Date.now() + 30 * 60 * 1000),
     });
 
@@ -71,7 +81,7 @@ exports.createTempAcc = async (req, res) => {
       remainingResends: 3 - otpData.resendCount,
     });
   } catch (err) {
-    console.log(err.message);
+    console.log(err);
     return res.status(500).json({
       success: false,
       message: "Internal server error.",

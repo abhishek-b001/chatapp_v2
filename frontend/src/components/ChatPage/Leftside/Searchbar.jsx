@@ -80,9 +80,7 @@ function Searchbar() {
                 >
                   <img
                     src={
-                      user.photo && user.photo !== "none"
-                        ? `data:image/jpeg;base64,${user.photo}`
-                        : null
+                      user.photo && user.photo !== "none" ? user.photo : null
                     }
                     alt="Leo"
                     className="w-9 h-9 rounded-full object-cover"

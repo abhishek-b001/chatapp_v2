@@ -215,7 +215,7 @@ function ChatPage() {
             <div className="flex items-center gap-2">
               <p>{user.fullname}</p>
               <img
-                src={`data:image/jpeg;base64,${user.photo}`}
+                src={user.photo}
                 alt="man"
                 className="w-9 h-9 rounded-full object-cover"
               />

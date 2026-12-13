@@ -54,7 +54,7 @@ function Contact(props) {
       <div className="relative w-12 h-12 shrink-0">
         {/* Logo */}
         <img
-          src={`data:image/jpeg;base64,${data.contact_photo}`}
+          src={data.contact_photo}
           alt={data.contact_fullname || "User"}
           className="w-full h-full rounded-full object-cover"
         />

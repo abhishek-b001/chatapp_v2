@@ -37,7 +37,7 @@ function MessageScreen() {
               <div className="relative w-12 h-12 shrink-0">
                 {receipent.contact_photo && (
                   <img
-                    src={`data:image/jpeg;base64,${receipent.contact_photo}`}
+                    src={receipent.contact_photo}
                     alt={receipent.contact_fullname}
                     className="w-full h-full rounded-full object-cover"
                   />
