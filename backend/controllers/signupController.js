@@ -20,9 +20,36 @@ exports.createTempAcc = async (req, res) => {
       const existingPending = await PendingForm.findOne({ email });
 
       if (existingPending) {
+        const oldPublicId = existingPending.photoPublicId;
+
+        // If user selected a new photo
+        if (req.file) {
+          const photoBase64 = req.file.buffer.toString("base64");
+          const photoUri = `data:${req.file.mimetype};base64,${photoBase64}`;
+
+          const uploaded = await cloudinary.uploader.upload(photoUri, {
+            folder: "client_profile",
+          });
+
+          existingPending.photo = uploaded.secure_url;
+          existingPending.photoPublicId = uploaded.public_id;
+        }
+
+        // Update other signup information
+        existingPending.fullname = fullname;
+        existingPending.username = username;
+        existingPending.about = about;
+
+        await existingPending.save();
+
+        // Remove old image only after successful database save
+        if (req.file && oldPublicId) {
+          await cloudinary.uploader.destroy(oldPublicId);
+        }
+
         return res.status(200).json({
           success: true,
-          message: "OTP session already exists.",
+          message: "OTP session already exists. Details updated.",
           data: existingPending,
           expiresAt: existingOtp.expiresAt,
           remainingResends: 3 - existingOtp.resendCount,
@@ -35,9 +62,10 @@ exports.createTempAcc = async (req, res) => {
     // Cloudinary Part:
     // code that changes file to base64
     let secure_url = null;
+    let photoPublicId = null;
+
     if (req.file) {
       const photoBase64 = req.file.buffer.toString("base64");
-
       const photoUri = `data:${req.file.mimetype};base64,${photoBase64}`;
 
       const uploadedResult = await cloudinary.uploader.upload(photoUri, {
@@ -45,6 +73,7 @@ exports.createTempAcc = async (req, res) => {
       });
 
       secure_url = uploadedResult.secure_url;
+      photoPublicId = uploadedResult.public_id;
     }
 
     console.log("Cloudinary part completed");
@@ -61,6 +90,7 @@ exports.createTempAcc = async (req, res) => {
       about,
       email,
       photo: secure_url,
+      photoPublicId,
       registrationExpiresAt: new Date(Date.now() + 30 * 60 * 1000),
     });
 
@@ -205,6 +235,7 @@ exports.saveAcc = async (req, res) => {
       username: pendingUser.username,
       about: pendingUser.about,
       photo: pendingUser.photo,
+      photoPublicId: pendingUser.photoPublicId,
       email: pendingUser.email,
     });
 

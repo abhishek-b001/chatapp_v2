@@ -12,7 +12,7 @@ function Messages(props) {
             <img
               src={props.image}
               alt="Shared image"
-              className="max-w-[250px] max-h-[300px] rounded-xl object-cover"
+              className="max-w-62.5 max-h-75 rounded-xl object-cover"
             />
           )}
           <p>{props.text}</p>
