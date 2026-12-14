@@ -1,4 +1,0 @@
-1. Cloudinary use for images
-2. Change phonenumber to gmail in Whole APP
-3. send image feature in chat
-4. CRUD operations, like allow user to update its profile, & delete account
