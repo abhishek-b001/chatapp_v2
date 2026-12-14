@@ -25,7 +25,6 @@ function TypingBox() {
       const response = await API.post(`/chat/me/${selectedContact}`, {
         message: {
           text,
-          image: undefined,
         },
       });
 

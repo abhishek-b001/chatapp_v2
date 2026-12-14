@@ -1,16 +1,16 @@
-const otpGenerator = require("otp-generator");
 const bcrypt = require("bcrypt");
 
 // Local
 const User = require("../models/User.js");
 const OtpSchema = require("../models/Otp.js");
 const generateToken = require("../utils/tokenGenerator.js");
+const { generateOtp } = require("../utils/otpGenerator.js");
 
 exports.loginAcc = async (req, res, next) => {
   try {
-    const { phonenumber } = req.body;
+    const { email } = req.body;
 
-    const exist = await User.findOne({ phonenumber });
+    const exist = await User.findOne({ email });
     if (!exist) {
       throw Error("User not exist");
     }
@@ -25,22 +25,18 @@ exports.loginAcc = async (req, res, next) => {
 
 exports.loginOtp = async (req, res) => {
   try {
-    const { phonenumber } = req.body;
+    const { email } = req.body;
 
     // Generates 6 digit otp
-    const otp = otpGenerator.generate(6, {
-      lowerCaseAlphabets: false,
-      upperCaseAlphabets: false,
-      specialChars: false,
-    });
+    const otp = generateOtp();
     const otpHash = await bcrypt.hash(otp, 10);
 
-    const otpData = await OtpSchema.findOne({ phonenumber });
+    const otpData = await OtpSchema.findOne({ email });
 
     // send initial OTP
     if (!otpData) {
       const otpInfo = await OtpSchema.create({
-        phonenumber,
+        email,
         otpHash: otpHash,
         expiresAt: new Date(Date.now() + 60 * 1000),
         cycleStartedAt: new Date(),
@@ -133,8 +129,8 @@ exports.loginOtp = async (req, res) => {
 
 exports.loginVerifyOtp = async (req, res) => {
   try {
-    const { phonenumber, otp } = req.body;
-    const otpData = await OtpSchema.findOne({ phonenumber });
+    const { email, otp } = req.body;
+    const otpData = await OtpSchema.findOne({ email });
 
     if (!otpData) {
       return res.status(404).json({
@@ -177,7 +173,7 @@ exports.loginVerifyOtp = async (req, res) => {
     }
 
     // Find the existing user, bcz we needed user id for jwt token.
-    const user = await User.findOne({ phonenumber });
+    const user = await User.findOne({ email });
 
     if (!user) {
       return res.status(404).json({
@@ -197,7 +193,7 @@ exports.loginVerifyOtp = async (req, res) => {
       maxAge: 2 * 24 * 60 * 60 * 1000,
     });
 
-    await OtpSchema.deleteOne({ phonenumber });
+    await OtpSchema.deleteOne({ email });
 
     return res.status(202).json({
       success: true,

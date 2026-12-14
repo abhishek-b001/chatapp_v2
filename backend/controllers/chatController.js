@@ -6,12 +6,11 @@ const Message = require("../models/Message.js");
 
 // This will bring the User & contacts information.
 exports.getMe = async (req, res) => {
-  // Request: /api/chat/me?phonenumber=+91xxxxxxx
-  const { phonenumber } = req.query;
+  const myId = req.userId;
 
   try {
     // 1. Find the user
-    const user = await User.findOne({ phonenumber }).select("fullname photo");
+    const user = await User.findOne({ _id: myId }).select("fullname photo");
 
     if (!user) {
       return res.status(404).json({
@@ -168,7 +167,7 @@ exports.searchSelectContact = async (req, res) => {
 
     // if user, there make its status pending
     // Create a pending connection
-    const newRequest = await Connection.create({
+    await Connection.create({
       userId: senderContact._id,
       contactId: receiverContact._id,
       status: "pending",

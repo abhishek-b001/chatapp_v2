@@ -13,4 +13,10 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+console.log("Cloudinary configuration:", {
+  cloud_name: cloudinary.config().cloud_name,
+  api_key: cloudinary.config().api_key ? "Loaded" : "Missing",
+  api_secret: cloudinary.config().api_secret ? "Loaded" : "Missing",
+});
+
 module.exports = { cloudinary, upload };

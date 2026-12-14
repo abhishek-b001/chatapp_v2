@@ -13,8 +13,6 @@ import {
 // Local
 import Design from "../components/Design.jsx";
 
-// const API = import.meta.env.VITE_Server;
-
 function Verification() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -32,7 +30,7 @@ function Verification() {
   const [remainingResends, setRemainingResends] = useState(
     location.state.remainingResends,
   );
-  const [phonenumber, setPhonenumber] = useState("");
+  const [email, setEmail] = useState("");
   const [expiresAt, setExpiresAt] = useState(null);
 
   const inputBoxRefs = useRef([]);
@@ -52,7 +50,7 @@ function Verification() {
   // Focus first OTP box when page loads
   useEffect(() => {
     const setup = () => {
-      setPhonenumber(pendingForm?.phonenumber || location.state?.phonenumber);
+      setEmail(pendingForm?.email || location.state?.email);
 
       setExpiresAt(pendingForm?.expiresAt || location.state?.expiresAt);
     };
@@ -60,12 +58,7 @@ function Verification() {
     inputBoxRefs.current[0]?.focus();
 
     setup();
-  }, [
-    pendingForm?.phonenumber,
-    pendingForm?.expiresAt,
-    location.state?.phonenumber,
-    location.state?.expiresAt,
-  ]);
+  }, [pendingForm, location]);
 
   // OTP countdown
   useEffect(() => {
@@ -144,7 +137,7 @@ function Verification() {
 
       if (authType == "login") {
         const response = await API.post("/auth/signin-verify-otp", {
-          phonenumber,
+          email,
           otp: otpString,
         });
 
@@ -156,7 +149,7 @@ function Verification() {
         }
       } else if (authType == "signup") {
         const response = await API.post("/auth/verify/", {
-          phonenumber,
+          email,
           otp: otpString,
         });
         if (response.data.success) {
@@ -190,7 +183,7 @@ function Verification() {
 
       if (authType == "login") {
         const response = await API.post(`/auth/signin-resend-otp`, {
-          phonenumber,
+          email,
         });
 
         if (response.data.success) {
@@ -209,7 +202,7 @@ function Verification() {
         }
       } else if (authType == "signup") {
         const response = await API.post("/auth/resend-otp/", {
-          phonenumber,
+          email,
         });
 
         if (response.data.success) {
@@ -262,13 +255,13 @@ function Verification() {
             {/* OTP heading */}
             <div>
               <h1 className="text-[35px] font-bold text-[#171A24] font-bricolage">
-                Check your phone.
+                Check your Email.
               </h1>
               <p className="text-[#626776] text-[13.5px] font-[450] mt-0.7 font-hanken">
                 We sent a 6-digit code to
               </p>
               <p className="text-[#171A24] text-[15px] font-semibold my-1 font-hanken">
-                {phonenumber || location.state?.phonenumber}
+                {email || location.state?.email}
                 <Link
                   to="/"
                   className="text-[#4B4FE0] text-[12px] ml-1 font-medium"

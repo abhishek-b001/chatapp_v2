@@ -16,10 +16,9 @@ const userSchema = new mongoose.Schema(
       unique: true,
     },
     about: String,
-    phonenumber: {
+    email: {
       type: String,
       required: true,
-      maxLength: 13,
       unique: true,
     },
   },

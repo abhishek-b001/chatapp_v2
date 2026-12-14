@@ -42,11 +42,18 @@ function Contacts() {
     <>
       <div className="mt-5">
         {/* Title */}
-        <h1 className="text-[10px]">RECENT</h1>
+        <h1 className="text-[15px] bg-amber-300 p-2 font-bold rounded-[10px]">
+          Your Contacts :
+        </h1>
 
         {/* List */}
         <div className="mt-2.5">
           {/* Selected Contact will have the background = bg-[#E7EDE3] */}
+          {contacts.length === 0 && (
+            <h1 className="text-gray-500 text-[13px] italic">
+              Your Friends will lies here.
+            </h1>
+          )}
           {contacts.map((contact) => {
             return (
               <Contact

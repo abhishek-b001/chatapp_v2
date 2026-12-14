@@ -30,6 +30,12 @@ exports.signupCheck = [
     .trim()
     .notEmpty()
     .withMessage("username is Required")
+    .custom((value) => {
+      if (/\s/.test(value)) {
+        throw new Error("Username containing spaces");
+      }
+      return true;
+    })
     .bail()
     .custom(async (value) => {
       const existing = await User.findOne({ username: value });
@@ -46,22 +52,21 @@ exports.signupCheck = [
     .isLength({ min: 15 })
     .withMessage("About Min length must be 20 characters"),
 
-  body("phonenumber")
+  body("email")
     .trim()
     .notEmpty()
-    .withMessage("Phone number is required")
+    .withMessage("Email is required")
     .bail()
-    .isLength({ min: 13, max: 13 })
-    .withMessage("Phone number must contain 10 digits")
+    .isEmail()
+    .withMessage("Enter a valid email address")
     .bail()
-    .isMobilePhone("en-IN", { strictMode: true })
-    .withMessage("Phone number only allowed with +91")
+    .normalizeEmail({ gmail_remove_dots: false })
     .bail()
     .custom(async (value) => {
-      const existingUser = await User.findOne({ phonenumber: value });
+      const existingUser = await User.findOne({ email: value });
 
       if (existingUser) {
-        throw new Error("Account with this phonenumber is already Exist.");
+        throw new Error("Account with this email is already Exist.");
       }
       return true;
     }),

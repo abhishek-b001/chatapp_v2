@@ -1,4 +1,3 @@
-const otpGenerator = require("otp-generator");
 const bcrypt = require("bcrypt");
 
 // Local
@@ -8,16 +7,17 @@ const Contact = require("../models/Contact.js");
 const OtpSchema = require("../models/Otp.js");
 const generateToken = require("../utils/tokenGenerator.js");
 const { cloudinary } = require("../config/cloudinary.js");
+const { generateOtp } = require("../utils/otpGenerator.js");
 
 exports.createTempAcc = async (req, res) => {
   try {
-    const { fullname, username, about, phonenumber } = req.body;
+    const { fullname, username, about, email } = req.body;
 
     //Check whether an OTP document already exists
-    const existingOtp = await OtpSchema.findOne({ phonenumber });
+    const existingOtp = await OtpSchema.findOne({ email });
 
     if (existingOtp) {
-      const existingPending = await PendingForm.findOne({ phonenumber });
+      const existingPending = await PendingForm.findOne({ email });
 
       if (existingPending) {
         return res.status(200).json({
@@ -30,24 +30,26 @@ exports.createTempAcc = async (req, res) => {
       }
     }
 
+    console.log("cloudinary part starting...");
+
+    // Cloudinary Part:
     // code that changes file to base64
-    const photoBase64 = req.file ? req.file.buffer.toString("base64") : null;
-    const photoUri = `data:${req.file.mimetype};base64,${photoBase64}`;
+    let secure_url = null;
+    if (req.file) {
+      const photoBase64 = req.file.buffer.toString("base64");
 
-    const uploadedResult = await cloudinary.uploader.upload(photoUri, {
-      folder: "client_profile",
-    });
+      const photoUri = `data:${req.file.mimetype};base64,${photoBase64}`;
 
-    const { secure_url } = uploadedResult;
+      const uploadedResult = await cloudinary.uploader.upload(photoUri, {
+        folder: "client_profile",
+      });
 
-    // return;
+      secure_url = uploadedResult.secure_url;
+    }
 
+    console.log("Cloudinary part completed");
     // Generates 6 digit otp
-    const otp = otpGenerator.generate(6, {
-      lowerCaseAlphabets: false,
-      upperCaseAlphabets: false,
-      specialChars: false,
-    });
+    const otp = generateOtp();
 
     console.log("/signup: ", otp, "\n");
 
@@ -57,7 +59,7 @@ exports.createTempAcc = async (req, res) => {
       fullname,
       username,
       about,
-      phonenumber,
+      email,
       photo: secure_url,
       registrationExpiresAt: new Date(Date.now() + 30 * 60 * 1000),
     });
@@ -67,7 +69,7 @@ exports.createTempAcc = async (req, res) => {
     const otpExpiresAt = new Date(Date.now() + 60 * 1000);
 
     const otpData = await OtpSchema.create({
-      phonenumber,
+      email,
       otpHash,
       expiresAt: otpExpiresAt,
       cycleStartedAt: new Date(),
@@ -81,7 +83,7 @@ exports.createTempAcc = async (req, res) => {
       remainingResends: 3 - otpData.resendCount,
     });
   } catch (err) {
-    console.log(err);
+    console.log("Signup error: ", err);
     return res.status(500).json({
       success: false,
       message: "Internal server error.",
@@ -92,15 +94,15 @@ exports.createTempAcc = async (req, res) => {
 
 exports.verifyOtp = async (req, res, next) => {
   try {
-    const { phonenumber } = req.body;
+    const { email } = req.body;
 
-    const pendingUser = await PendingForm.findOne({ phonenumber });
-    const otpData = await OtpSchema.findOne({ phonenumber });
+    const pendingUser = await PendingForm.findOne({ email });
+    const otpData = await OtpSchema.findOne({ email });
 
     if (!pendingUser) {
       return res.status(404).json({
         success: false,
-        message: "No user found with this phone number.",
+        message: "No user found with this email.",
       });
     }
 
@@ -155,16 +157,16 @@ exports.verifyOtp = async (req, res, next) => {
 
 exports.saveAcc = async (req, res) => {
   try {
-    const { phonenumber, otp } = req.body;
+    const { email, otp } = req.body;
     const max_attempts = 3;
 
-    const pendingUser = await PendingForm.findOne({ phonenumber });
-    const otpData = await OtpSchema.findOne({ phonenumber });
+    const pendingUser = await PendingForm.findOne({ email });
+    const otpData = await OtpSchema.findOne({ email });
 
     if (!pendingUser) {
       return res.status(404).json({
         success: false,
-        message: "No user found with this phone number.",
+        message: "No user found with this email.",
       });
     }
 
@@ -203,7 +205,7 @@ exports.saveAcc = async (req, res) => {
       username: pendingUser.username,
       about: pendingUser.about,
       photo: pendingUser.photo,
-      phonenumber: pendingUser.phonenumber,
+      email: pendingUser.email,
     });
 
     // Create a Contact document for this user.
@@ -241,18 +243,18 @@ exports.saveAcc = async (req, res) => {
 
 exports.sendOtp = async (req, res) => {
   try {
-    const { phonenumber } = req.body;
+    const { email } = req.body;
 
-    const pendingUser = await PendingForm.findOne({ phonenumber });
+    const pendingUser = await PendingForm.findOne({ email });
 
     if (!pendingUser) {
       return res.status(404).json({
         success: false,
-        message: "No user found with this phone number.",
+        message: "No user found with this email.",
       });
     }
 
-    const otpData = await OtpSchema.findOne({ phonenumber });
+    const otpData = await OtpSchema.findOne({ email });
 
     if (!otpData) {
       return res.status(404).json({
@@ -287,11 +289,7 @@ exports.sendOtp = async (req, res) => {
     }
 
     // Generate new OTP
-    const otp = otpGenerator.generate(6, {
-      lowerCaseAlphabets: false,
-      upperCaseAlphabets: false,
-      specialChars: false,
-    });
+    const otp = generateOtp();
 
     console.log("/sendOTP: ", otp, "\n");
 
