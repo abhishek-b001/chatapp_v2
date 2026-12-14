@@ -11,6 +11,8 @@ const {
 } = require("../controllers/messageController");
 const authMiddleware = require("../middlewares/authMiddleware");
 const { upload } = require("../config/cloudinary.js");
+const { deleteMe, updatePhoto } = require("../controllers/hardController.js");
+
 const chatRouter = express.Router();
 
 // Routes
@@ -27,6 +29,12 @@ chatRouter.get("/me/search", searchUsers);
 // Get conversation messages between me & selectedContact
 chatRouter.get("/me/:selectedContact", getMessages);
 // Post/Send the message to selectedContact from mee
-chatRouter.post("/me/:selectedContact", upload.single("image"), sendMessage);
+chatRouter.post("/me/:selectedContact", upload.single("photo"), sendMessage);
+
+// Delete account request
+chatRouter.delete("/me", deleteMe);
+
+// Update the contact info
+chatRouter.patch("/me/photo", upload.single("photo"), updatePhoto);
 
 module.exports = chatRouter;

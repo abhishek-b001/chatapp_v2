@@ -6,6 +6,10 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "none",
     },
+    photoPublicId: {
+      type: String,
+      default: null,
+    },
     fullname: {
       type: String,
       required: true,

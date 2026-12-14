@@ -72,7 +72,7 @@ function TypingBox() {
     formData.append("message", text.trim());
 
     if (selectedImage) {
-      formData.append("image", selectedImage);
+      formData.append("photo", selectedImage);
     }
 
     try {

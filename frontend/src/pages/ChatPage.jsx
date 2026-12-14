@@ -1,8 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { useDispatch, useSelector } from "react-redux";
-import { LogOut } from "lucide-react";
-
 import Sidebar from "../components/ChatPage/Leftside/Sidebar.jsx";
 import MessageScreen from "../components/ChatPage/Rightside/MessageScreen.jsx";
 
@@ -20,6 +18,7 @@ import {
 
 import API from "../api/axios.js";
 import { socket } from "../socket/socket.js";
+import Header from "../components/Header.jsx";
 
 function ChatPage() {
   const navigate = useNavigate();
@@ -150,20 +149,6 @@ function ChatPage() {
     };
   }, [user?._id, dispatch]);
 
-  // 4. Logout
-  const handleLogout = async () => {
-    try {
-      const { data } = await API.post("/auth/logout");
-
-      if (data.success) {
-        socket.disconnect();
-        navigate("/", { replace: true });
-      }
-    } catch (err) {
-      console.error("Logout error:", err.response?.data || err.message);
-    }
-  };
-
   if (!user) {
     return <p>Loading...</p>;
   }
@@ -171,32 +156,7 @@ function ChatPage() {
   return (
     <div className="px-8 pt-7 pb-8 bg-[#FAF9F7] h-screen w-full flex flex-col overflow-hidden">
       {/* Heading */}
-      <div className="flex justify-between items-center text-[#202D28]">
-        <h1 className="font-inter font-[650] text-[24px]">keep between</h1>
-
-        <h1 className="font-cormorant italic font-medium text-[20px]">
-          Your people, a little closer.
-        </h1>
-
-        <div className="flex items-center gap-1.5 font-inter text-[12px]">
-          <div className="flex items-center gap-2 rounded-xl bg-green-300 p-2">
-            <p>{user.fullname}</p>
-
-            <img
-              src={user.photo || "/default-avatar.png"}
-              alt="Profile"
-              className="w-9 h-9 rounded-full object-cover"
-            />
-          </div>
-
-          <button
-            className="bg-red-500 text-white flex py-1.5 px-1 rounded-sm"
-            onClick={handleLogout}
-          >
-            <LogOut strokeWidth={1.5} size={18} />
-          </button>
-        </div>
-      </div>
+      <Header />
 
       {/* Chat layout */}
       <div className="flex flex-1 min-h-0 overflow-hidden border-[1.5px] border-[#E1E3DB] mt-4 rounded-2xl bg-[#F5F4F1] shadow-2xl">
