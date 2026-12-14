@@ -74,6 +74,7 @@ function MessageScreen() {
                   sender={message.senderId === myProfile._id}
                   text={message.text}
                   createdTime={message.createdAt}
+                  image={message.image}
                 />
               ))
             )}

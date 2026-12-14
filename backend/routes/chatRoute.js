@@ -10,6 +10,7 @@ const {
   sendMessage,
 } = require("../controllers/messageController");
 const authMiddleware = require("../middlewares/authMiddleware");
+const { upload } = require("../config/cloudinary.js");
 const chatRouter = express.Router();
 
 // Routes
@@ -26,6 +27,6 @@ chatRouter.get("/me/search", searchUsers);
 // Get conversation messages between me & selectedContact
 chatRouter.get("/me/:selectedContact", getMessages);
 // Post/Send the message to selectedContact from mee
-chatRouter.post("/me/:selectedContact", sendMessage);
+chatRouter.post("/me/:selectedContact", upload.single("image"), sendMessage);
 
 module.exports = chatRouter;

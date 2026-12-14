@@ -2,6 +2,8 @@
 const Conversation = require("../models/Converstation.js");
 const Message = require("../models/Message.js");
 
+const { uploadTooCloudinary } = require("../utils/uploadCloudinary.js");
+
 exports.getMessages = async (req, res) => {
   const myId = req.userId;
   const selectedContactId = req.params.selectedContact;
@@ -49,27 +51,45 @@ exports.getMessages = async (req, res) => {
 exports.sendMessage = async (req, res) => {
   const myId = req.userId;
   const selectedContactId = req.params.selectedContact;
-  const { message } = req.body;
 
-  if (!myId || !selectedContactId || myId === selectedContactId) {
+  // FormData sends message as a string
+  const message = req.body.message || "";
+
+  if (!myId || !selectedContactId) {
     return res.status(400).json({
       status: false,
-      message: `IDs are not Good: \n MyId is ${myId}\n SelectedId is ${selectedContactId}`,
-    });
-  }
-
-  if (!message.text) {
-    return res.status(400).json({
-      status: false,
-      message: "Atleast text is required",
+      message: "Invalid sender or receiver ID",
     });
   }
 
   try {
+    let imageUrl = null;
+
+    // Upload image if provided
+    if (req.file) {
+      const uploaded = await uploadTooCloudinary(req.file);
+      imageUrl = uploaded.secure_url;
+    }
+
+    // Require either text or image
+    if (!message.trim() && !imageUrl) {
+      return res.status(400).json({
+        status: false,
+        message: "Text or image is required",
+      });
+    }
+
+    // Find or create conversation
     let conversation = await Conversation.findOne({
       $or: [
-        { participant1: myId, participant2: selectedContactId },
-        { participant1: selectedContactId, participant2: myId },
+        {
+          participant1: myId,
+          participant2: selectedContactId,
+        },
+        {
+          participant1: selectedContactId,
+          participant2: myId,
+        },
       ],
     });
 
@@ -80,37 +100,30 @@ exports.sendMessage = async (req, res) => {
       });
     }
 
-    const conv_id = conversation._id; // Safely accessible here in both cases
-
+    // Save message
     const newMessage = await Message.create({
-      conversationId: conv_id,
+      conversationId: conversation._id,
       senderId: myId,
-      text: message.text,
-      image: message.image,
+      text: message.trim(),
+      image: imageUrl,
     });
 
-    // Get Socket.IO instance
+    // Emit to receiver
     const io = req.app.get("io");
 
-    // Send message to receiver
     io.to(`user:${selectedContactId}`).emit("new_message", newMessage);
 
-    return res.status(202).json({
+    return res.status(201).json({
       status: true,
       message: "Message successfully saved",
       data: newMessage,
     });
   } catch (err) {
-    console.log(err.message);
+    console.error("Send message error:", err);
+
     return res.status(500).json({
       status: false,
-      message: err.message || "Internal Server error",
+      message: "Unable to send message",
     });
   }
 };
-
-// This is the method to get receiver id.
-// const receiverId =
-//   conversation.participant1.toString() === senderId.toString()
-//     ? conversation.participant2
-//     : conversation.participant1;
