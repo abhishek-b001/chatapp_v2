@@ -5,6 +5,27 @@ const User = require("../models/User.js");
 const OtpSchema = require("../models/Otp.js");
 const generateToken = require("../utils/tokenGenerator.js");
 const { generateOtp } = require("../utils/otpGenerator.js");
+const { sendEmail } = require("../utils/mailer.js");
+
+// Small helper just to avoid repeating the email block 3 times
+const sendOtpEmail = async (email, fullname, otp) => {
+  const subject = "Chat App Account - Verification Code";
+  const htmlContent = `<div style="font-family: Arial, sans-serif; color: #333; padding: 20px">
+    <h2>Hello ${fullname},</h2>
+
+    <p>Good to see you.</p>
+
+    <p>Now, Enter following OTP into those placeholder to verify yourself:</p>
+
+    <h1 style="color: #2563eb; letter-spacing: 5px">${otp}</h1>
+
+    <p>This OTP is valid for 60 seconds.</p>
+
+    <p>Thanks,<br />Chat App Team</p>
+  </div>`;
+
+  await sendEmail({ toEmail: email, subject, htmlContent });
+};
 
 exports.loginAcc = async (req, res, next) => {
   try {
@@ -27,13 +48,16 @@ exports.loginOtp = async (req, res) => {
   try {
     const { email } = req.body;
 
+    const user = await User.findOne({ email }).select("fullname");
+    const fullname = user.fullname;
+
     // Generates 6 digit otp
     const otp = generateOtp();
     const otpHash = await bcrypt.hash(otp, 10);
 
     const otpData = await OtpSchema.findOne({ email });
 
-    // send initial OTP
+    // send initial OTP category
     if (!otpData) {
       const otpInfo = await OtpSchema.create({
         email,
@@ -45,6 +69,7 @@ exports.loginOtp = async (req, res) => {
       });
 
       console.log("/sendOTP: ", otp, "\n");
+      await sendOtpEmail(email, fullname, otp);
 
       return res.status(200).json({
         success: true,
@@ -53,6 +78,7 @@ exports.loginOtp = async (req, res) => {
         remainingResends: 3,
       });
     } else {
+      // Resend OTP category
       console.log("/sendOTP: ", otp, "\n");
 
       const diff = otpData.expiresAt - Date.now();
@@ -68,14 +94,10 @@ exports.loginOtp = async (req, res) => {
 
       // Check whether 30 minutes have passed since OTP creation
       const thirtyMinutes = 30 * 60 * 1000;
-
-      // Testing purpose
-      // const thirtyMinutes = 5*60*1000;
-
       const cycleDiff = Date.now() - otpData.cycleStartedAt.getTime();
 
+      // Resend limit exhausted
       if (otpData.resendCount >= 3 && cycleDiff < thirtyMinutes) {
-        // Resend limit exhausted
         return res.status(429).json({
           success: false,
           message: "OTP resend limit reached. Try again after 30 minutes.",
@@ -93,6 +115,7 @@ exports.loginOtp = async (req, res) => {
         await otpData.save();
 
         console.log("/sendOTP (new cycle):", otp);
+        await sendOtpEmail(email, fullname, otp);
 
         return res.status(200).json({
           success: true,
@@ -102,6 +125,7 @@ exports.loginOtp = async (req, res) => {
         });
       }
 
+      // If OTP has the resending remains
       if (otpData.resendCount < 3) {
         otpData.otpHash = otpHash;
         otpData.expiresAt = new Date(Date.now() + 60 * 1000);
@@ -109,6 +133,7 @@ exports.loginOtp = async (req, res) => {
         otpData.resendCount += 1;
 
         await otpData.save();
+        await sendOtpEmail(email, fullname, otp);
 
         return res.status(200).json({
           success: true,

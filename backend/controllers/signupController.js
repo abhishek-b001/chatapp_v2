@@ -8,6 +8,27 @@ const OtpSchema = require("../models/Otp.js");
 const generateToken = require("../utils/tokenGenerator.js");
 const { cloudinary } = require("../config/cloudinary.js");
 const { generateOtp } = require("../utils/otpGenerator.js");
+const { sendEmail } = require("../utils/mailer.js");
+
+// Small helper just to avoid repeating the email block 3 times
+const sendOtpEmail = async (email, fullname, otp) => {
+  const subject = "Chat App Account - Verification Code";
+  const htmlContent = `<div style="font-family: Arial, sans-serif; color: #333; padding: 20px">
+    <h2>Hello ${fullname},</h2>
+
+    <p>Good to see you.</p>
+
+    <p>Now, Enter following OTP into those placeholder to verify yourself:</p>
+
+    <h1 style="color: #2563eb; letter-spacing: 5px">${otp}</h1>
+
+    <p>This OTP is valid for 60 seconds.</p>
+
+    <p>Lets then See you into Chat App</p>
+  </div>`;
+
+  await sendEmail({ toEmail: email, subject, htmlContent });
+};
 
 exports.createTempAcc = async (req, res) => {
   try {
@@ -63,7 +84,6 @@ exports.createTempAcc = async (req, res) => {
     // code that changes file to base64
     let secure_url = null;
     let photoPublicId = null;
-
     if (req.file) {
       const photoBase64 = req.file.buffer.toString("base64");
       const photoUri = `data:${req.file.mimetype};base64,${photoBase64}`;
@@ -75,11 +95,10 @@ exports.createTempAcc = async (req, res) => {
       secure_url = uploadedResult.secure_url;
       photoPublicId = uploadedResult.public_id;
     }
-
     console.log("Cloudinary part completed");
+
     // Generates 6 digit otp
     const otp = generateOtp();
-
     console.log("/signup: ", otp, "\n");
 
     const otpHash = await bcrypt.hash(otp, 10);
@@ -104,6 +123,10 @@ exports.createTempAcc = async (req, res) => {
       expiresAt: otpExpiresAt,
       cycleStartedAt: new Date(),
     });
+
+    // { toEmail, subject, htmlContent }
+
+    await sendOtpEmail(email, fullname, otp);
 
     return res.status(201).json({
       success: true,
@@ -332,6 +355,10 @@ exports.sendOtp = async (req, res) => {
     otpData.resendCount += 1;
 
     await otpData.save();
+
+    // { toEmail, subject, htmlContent }
+    const fullname = pendingUser.fullname;
+    await sendOtpEmail(email, fullname, otp);
 
     return res.status(200).json({
       success: true,
