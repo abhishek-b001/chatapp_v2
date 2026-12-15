@@ -19,7 +19,6 @@ function Contacts() {
   });
 
   const handleGetMessages = async (contact) => {
-    // console.log(contact);
     if (contact.contact_status == "pending") return;
     setSelectedContact(contact.contact_id);
     dispatch(setReceipent(contact));
@@ -40,20 +39,20 @@ function Contacts() {
 
   return (
     <>
-      <div className="mt-5">
+      <div className="mt-2">
         {/* Title */}
-        <h1 className="text-[15px] bg-amber-300 p-2 font-bold rounded-[10px]">
-          Your Contacts :
-        </h1>
+        <h2 className="px-1 text-[10px] font-medium uppercase tracking-wider text-[#777E75]">
+          Contacts
+        </h2>
 
         {/* List */}
-        <div className="mt-2.5">
-          {/* Selected Contact will have the background = bg-[#E7EDE3] */}
+        <div className="mt-3">
           {contacts.length === 0 && (
-            <h1 className="text-gray-500 text-[13px] italic">
-              Your Friends will lies here.
-            </h1>
+            <p className="px-1 font-cormorant text-[18px] italic text-[#777E75]">
+              Your people will appear here.
+            </p>
           )}
+
           {contacts.map((contact) => {
             return (
               <Contact

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Pencil, Trash2, LogOut, ChevronDown } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router";
+import User from "../assets/User.png";
 
 import API from "../api/axios.js";
 import { socket } from "../socket/socket.js";
@@ -19,8 +20,7 @@ function Header() {
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const photoSrc =
-    user?.photo && user.photo !== "none" ? user.photo : "/default-avatar.png";
+  const photoSrc = user?.photo && user.photo !== "none" ? user.photo : "";
 
   // Update photo
   const handlePhotoChange = async (e) => {
@@ -93,34 +93,47 @@ function Header() {
         Your people, a little closer.
       </h1>
 
+      {/* User Profile */}
       <div className="relative">
         <button
           type="button"
           onClick={() => setMenuOpen((prev) => !prev)}
-          className="flex items-center gap-2 rounded-xl bg-green-300 px-3 py-1.5 hover:bg-green-400"
+          className="flex items-center gap-2 rounded-xl border border-white/40 bg-white/20 px-3 py-1.5
+               shadow-[0_8px_32px_rgba(31,38,135,0.15),inset_0_1px_0_rgba(255,255,255,0.5)]
+               backdrop-blur-xl backdrop-saturate-150 transition-all duration-200
+               hover:bg-white/30 hover:shadow-[0_8px_32px_rgba(31,38,135,0.25),inset_0_1px_0_rgba(255,255,255,0.6)]
+               active:scale-[0.98]"
         >
-          <span className="text-[12px]">{user?.fullname}</span>
+          <span className="text-[14px] font-medium text-gray-800 mr-2">
+            {user?.fullname}
+          </span>
 
           <img
-            src={photoSrc}
-            alt="Profile"
-            className="w-8 h-8 rounded-full object-cover"
+            src={photoSrc || User}
+            className="h-8 w-8 rounded-full object-cover ring-2 ring-white/60"
           />
 
           <ChevronDown
             size={14}
-            className={`transition-transform ${menuOpen ? "rotate-180" : ""}`}
+            className={`text-gray-700 transition-transform duration-200 ${
+              menuOpen ? "rotate-180" : ""
+            }`}
           />
         </button>
 
         {menuOpen && (
-          <div className="absolute right-0 top-full mt-2 w-40 bg-white border border-[#E1E3DB] rounded-lg shadow-md z-50 overflow-hidden text-[12px]">
+          <div
+            className="absolute right-0 top-full z-50 mt-2 w-44 overflow-hidden rounded-xl border border-white/40
+                 bg-white/30 text-[12px] backdrop-blur-2xl backdrop-saturate-150
+                 shadow-[0_8px_32px_rgba(31,38,135,0.2),inset_0_1px_0_rgba(255,255,255,0.6)]"
+          >
             {/* Edit photo */}
             <button
               type="button"
               disabled={isUploading || isDeleting}
               onClick={() => fileInputRef.current?.click()}
-              className="w-full flex items-center gap-2 px-3 py-2 hover:bg-[#F5F4F1] disabled:opacity-50"
+              className="flex w-full items-center gap-2 px-3 py-2.5 text-gray-800 transition-colors
+                   hover:bg-white/40 disabled:opacity-50"
             >
               <Pencil size={14} />
               {isUploading ? "Uploading..." : "Edit photo"}
@@ -134,27 +147,29 @@ function Header() {
               onChange={handlePhotoChange}
             />
 
-            <div className="h-px bg-[#E1E3DB]" />
+            <div className="h-px bg-white/40" />
 
             {/* Delete account */}
             <button
               type="button"
               disabled={isDeleting || isUploading}
               onClick={handleDeleteAccount}
-              className="w-full flex items-center gap-2 px-3 py-2 text-red-600 hover:bg-red-50 disabled:opacity-50"
+              className="flex w-full items-center gap-2 px-3 py-2.5 text-red-600 transition-colors
+                   hover:bg-red-500/15 disabled:opacity-50"
             >
               <Trash2 size={14} />
               {isDeleting ? "Deleting..." : "Delete account"}
             </button>
 
-            <div className="h-px bg-[#E1E3DB]" />
+            <div className="h-px bg-white/40" />
 
             {/* Logout */}
             <button
               type="button"
               disabled={isDeleting || isUploading}
               onClick={handleLogout}
-              className="w-full flex items-center gap-2 px-3 py-2 hover:bg-[#F5F4F1] disabled:opacity-50"
+              className="flex w-full items-center gap-2 px-3 py-2.5 text-gray-800 transition-colors
+                   hover:bg-white/40 disabled:opacity-50"
             >
               <LogOut size={14} />
               Logout

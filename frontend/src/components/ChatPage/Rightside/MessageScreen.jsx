@@ -2,6 +2,7 @@ import Messages from "./Messages.jsx";
 import TypingBox from "./TypingBox.jsx";
 import { useSelector } from "react-redux";
 import { useEffect, useRef } from "react";
+import User from "../../../assets/User.png";
 
 function MessageScreen() {
   const bottomRef = useRef(null);
@@ -34,21 +35,18 @@ function MessageScreen() {
           {/* Header */}
           <div className="flex items-center justify-between border-b-[1.5px] border-[#E1E3DB] p-4">
             <div className="flex items-center gap-3">
-              <div className="relative w-12 h-12 shrink-0">
-                {receipent.contact_photo && (
-                  <img
-                    src={receipent.contact_photo}
-                    alt={receipent.contact_fullname}
-                    className="w-full h-full rounded-full object-cover"
-                  />
-                )}
+              <div className="relative rounded-full  shrink-0">
+                <img
+                  src={receipent.contact_photo || User}
+                  alt={receipent.contact_fullname}
+                  className="w-9 h-9 rounded-full object-cover"
+                />
               </div>
 
-              <div className="flex flex-col">
+              <div className="ml-2 flex flex-col">
                 <h1 className="text-[16px] font-semibold">
                   {receipent.contact_fullname}
                 </h1>
-                <p className="text-[11px] text-gray-500">Online now</p>
               </div>
             </div>
 

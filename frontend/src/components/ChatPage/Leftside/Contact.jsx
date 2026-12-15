@@ -5,6 +5,32 @@ import {
   acceptContact,
   rejectContact,
 } from "../../../redux/slices/contactSlice.js";
+import User from "../../../assets/User.png";
+
+function formatContactTime(value) {
+  if (!value) return "";
+
+  const date = new Date(value);
+  const now = new Date();
+
+  const startOfDay = (d) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dayDiff = Math.round((startOfDay(now) - startOfDay(date)) / 86400000);
+
+  if (dayDiff <= 0) {
+    return date
+      .toLocaleTimeString("en-IN", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      })
+      .toUpperCase();
+  }
+
+  if (dayDiff === 1) return "Yesterday";
+
+  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
 
 function Contact(props) {
   const { data } = props;
@@ -13,6 +39,8 @@ function Contact(props) {
   const onlineUsers = useSelector((state) => state.contactList.onlineUsers);
 
   const isOnline = onlineUsers.includes(String(data.contact_id));
+  const isPending = data?.contact_status?.toLowerCase() === "pending";
+  const isReceived = data?.request_type?.toLowerCase() === "received";
 
   const onAccept = async (senderId) => {
     const response = await API.post("/chat/me/search/action", {
@@ -44,92 +72,98 @@ function Contact(props) {
 
   return (
     <div
-      onClick={data.contact_status === "pending" ? undefined : props.onClick}
-      className={`group p-3 rounded-xl flex items-center gap-2.5 mb-2 transition-all duration-200 ${
-        data.contact_status === "pending"
-          ? "hover:bg-[#E7EDE3]/50"
-          : "hover:bg-[#E7EDE3] hover:shadow-sm cursor-pointer"
-      } ${props.selected ? "bg-[#E7EDE3]" : ""}`}
+      onClick={isPending ? undefined : props.onClick}
+      className={`group mb-1 flex items-center gap-3 rounded-xl p-3 transition-colors duration-200 ${
+        props.selected
+          ? "bg-[#e5f1dd]"
+          : isPending
+            ? ""
+            : "cursor-pointer hover:bg-[#ECEEE6]"
+      }`}
     >
-      <div className="relative w-12 h-12 shrink-0">
-        {/* Logo */}
+      {/* Avatar + online dot */}
+      <div className="relative shrink-0 rounded-full">
         <img
-          src={data.contact_photo}
-          alt={data.contact_fullname || "User"}
-          className="w-full h-full rounded-full object-cover"
+          src={data.contact_photo || User}
+          alt="User"
+          className="h-9 w-9 rounded-full object-cover"
         />
 
-        {/* Online /Offline indicator */}
-        <div
-          title={isOnline ? "Online" : "Offline"}
-          className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
-            isOnline ? "bg-[#1eb12f]" : "bg-gray-400"
-          }`}
-        />
-      </div>
-
-      <div className="flex flex-col flex-1 gap-1 min-w-0">
-        <h1 className="text-[14px] font-semibold">{data.contact_fullname}</h1>
-        <p className="text-[11px] font-normal text-[#777E75] wrap-break-word">
-          {data.contact_about}
-        </p>
-      </div>
-
-      <div className="w-16 text-[9px] flex flex-col items-center gap-1 shrink-0">
-        <h1>
-          {data.lastMessageAt
-            ? new Date(data.lastMessageAt).toLocaleTimeString("en-IN", {
-                hour: "2-digit",
-                minute: "2-digit",
-              })
-            : ""}
-        </h1>
-
-        {console.log("Contact card data:", data)}
-
-        {data?.contact_status?.toLowerCase() === "pending" && (
-          <>
-            {data?.request_type?.toLowerCase() !== "received" && (
-              <div className="bg-amber-500 text-white rounded-sm text-center px-1.5 py-1 text-[10px] font-bold">
-                SENT
-              </div>
-            )}
-
-            {data?.request_type?.toLowerCase() === "received" && (
-              <>
-                <div className="group-hover:hidden bg-red-400 text-white rounded-sm text-center px-1.5 py-1 text-[10px] font-bold">
-                  RECEIVED
-                </div>
-
-                <div className="hidden group-hover:flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onAccept?.(data.contact_id);
-                    }}
-                    className="p-1 rounded-md bg-[#638D68] text-white hover:bg-[#527757] transition-colors cursor-pointer"
-                    title="Accept"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onReject?.(data.contact_id);
-                    }}
-                    className="p-1 rounded-md bg-red-400 text-white hover:bg-red-500 transition-colors cursor-pointer"
-                    title="Reject"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </>
-            )}
-          </>
+        {isOnline && (
+          <div
+            title="Online"
+            className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-[#638D68] border-2 ${
+              props.selected ? "border-[#E7EDE3]" : "border-[#F5F4F1]"
+            }`}
+          />
         )}
+      </div>
+
+      {/* Name, time, preview, status */}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex items-baseline justify-between gap-2">
+          <h1 className="truncate text-[14px] font-medium text-[#202D28]">
+            {data.contact_fullname}
+          </h1>
+          <span className="shrink-0 text-[10px] text-[#777E75]">
+            {formatContactTime(data.lastMessageAt)}
+          </span>
+        </div>
+
+        <div className="flex min-h-6 items-center justify-between gap-2">
+          <p className="truncate text-[12px] text-[#777E75]">
+            {data.contact_about}
+          </p>
+
+          {/* Unread count (shows only if your contact has an unreadCount) */}
+          {!isPending && data.unreadCount > 0 && (
+            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#315847] px-1.5 text-[10px] font-semibold text-white">
+              {data.unreadCount}
+            </span>
+          )}
+
+          {isPending && !isReceived && (
+            <div className="shrink-0 rounded-full bg-linear-to-tr from-[#D45BC0] to-[#9B5CDC] px-2.5 py-0.5 text-[10px] font-medium text-white shadow-sm">
+              Sent
+            </div>
+          )}
+
+          {isPending && isReceived && (
+            <>
+              <div className="shrink-0 rounded-full bg-linear-to-tr from-[#D45BC0] to-[#9B5CDC] px-2.5 py-0.5 text-[10px] font-medium text-white shadow-sm group-hover:hidden">
+                Received
+              </div>
+
+              <div className="hidden shrink-0 items-center gap-1.5 group-hover:flex">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onAccept?.(data.contact_id);
+                  }}
+                  className="cursor-pointer rounded-full bg-linear-to-tr from-[#D45BC0] to-[#9B5CDC] p-1 text-white shadow-sm transition-all hover:brightness-110 active:scale-95"
+                  title="Accept"
+                  aria-label="Accept request"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onReject?.(data.contact_id);
+                  }}
+                  className="cursor-pointer rounded-full border border-[#E1E3DB] bg-white p-1 text-[#777E75] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                  title="Reject"
+                  aria-label="Reject request"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
