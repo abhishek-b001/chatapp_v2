@@ -6,6 +6,7 @@ const cookieParser = require("cookie-parser");
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 const cookie = require("cookie");
+const path = require("path");
 
 // Local module
 const connectDB = require("./config/db.js");
@@ -15,6 +16,7 @@ const { getAcceptedContactIds } = require("./utils/socketHelper.js");
 
 dotenv.config();
 
+const _dirname = path.resolve();
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -56,7 +58,6 @@ io.use((socket, next) => {
     const token = cookies.token;
 
     if (!token) {
-      console.log("Socket: Token not received");
       return next(new Error("Token missing"));
     }
 
@@ -66,12 +67,8 @@ io.use((socket, next) => {
     // 4. Attach authenticated user ID
     socket.userId = decoded.userId;
 
-    console.log("Socket authentication successful:", socket.userId);
-
     next();
   } catch (err) {
-    console.log("Socket authentication error:", err.message);
-
     next(new Error("Invalid socket authentication"));
   }
 });
@@ -146,6 +143,11 @@ io.on("connection", async (socket) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/chat", chatRouter);
+
+app.use(express.static(path.join(_dirname, "/frontend/dist")));
+app.get("/{*splat}", (req, res) => {
+  res.sendFile(path.resolve(_dirname, "frontend", "dist", "index.html"));
+});
 
 const PORT = process.env.PORT;
 

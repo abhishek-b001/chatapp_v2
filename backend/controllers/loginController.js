@@ -67,7 +67,6 @@ exports.loginOtp = async (req, res) => {
         resendCount: 0,
       });
 
-      console.log("/sendOTP: ", otp, "\n");
       await sendOtpEmail(email, fullname, otp);
 
       return res.status(200).json({
@@ -78,8 +77,6 @@ exports.loginOtp = async (req, res) => {
       });
     } else {
       // Resend OTP category
-      console.log("/sendOTP: ", otp, "\n");
-
       const diff = otpData.expiresAt - Date.now();
 
       if (diff > 0) {
@@ -113,7 +110,6 @@ exports.loginOtp = async (req, res) => {
 
         await otpData.save();
 
-        console.log("/sendOTP (new cycle):", otp);
         await sendOtpEmail(email, fullname, otp);
 
         return res.status(200).json({
@@ -224,8 +220,7 @@ exports.loginVerifyOtp = async (req, res) => {
       message: "Correct OTP",
     });
   } catch (err) {
-    console.log("verify-otp catch");
-
+    console.log(err);
     return res.status(500).json({
       success: false,
       message: "Internal server error.",

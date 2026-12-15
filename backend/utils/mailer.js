@@ -18,11 +18,9 @@ exports.sendEmail = async ({ toEmail, subject, htmlContent }) => {
       },
       to: [{ email: toEmail }],
     });
-
-    console.log("Email sent! Message ID:", result.messageId);
     return true;
   } catch (error) {
-    console.error("Error sending email via Brevo:", error);
+    console.error("Error:", error);
     throw error;
   }
 };

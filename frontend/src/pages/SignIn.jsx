@@ -16,8 +16,6 @@ function SignIn() {
       });
 
       if (response.data.success) {
-        console.log(response.data);
-
         navigate("/verify", {
           state: {
             authType: "login",

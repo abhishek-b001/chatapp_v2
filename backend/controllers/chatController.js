@@ -323,7 +323,6 @@ exports.searchUsers = async (req, res) => {
       },
     }).select("fullname username photo");
 
-    // console.log(typeof users);
     return res.status(200).json({
       status: true,
       users,

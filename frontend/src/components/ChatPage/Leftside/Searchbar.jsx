@@ -12,7 +12,6 @@ function Searchbar() {
 
   const handleChange = (e) => {
     setSearchname(e.target.value);
-    console.log("Search Name: ", searchname);
   };
 
   useEffect(() => {

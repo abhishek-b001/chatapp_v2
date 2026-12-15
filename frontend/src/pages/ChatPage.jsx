@@ -113,11 +113,6 @@ function ChatPage() {
       }
     };
 
-    // Connection status
-    const handleConnect = () => {
-      console.log("Socket connected:", socket.id);
-    };
-
     const handleConnectError = (err) => {
       console.error("Socket error:", err.message);
     };
@@ -129,7 +124,7 @@ function ChatPage() {
     socket.on("new_message", handleNewMessage);
     socket.on("connection_request_updated", handleRequestUpdate);
 
-    socket.on("connect", handleConnect);
+    socket.on("connect");
     socket.on("connect_error", handleConnectError);
 
     // Connect once
@@ -142,7 +137,7 @@ function ChatPage() {
       socket.off("new_message", handleNewMessage);
       socket.off("connection_request_updated", handleRequestUpdate);
 
-      socket.off("connect", handleConnect);
+      socket.off("connect");
       socket.off("connect_error", handleConnectError);
 
       socket.disconnect();

@@ -78,8 +78,6 @@ exports.createTempAcc = async (req, res) => {
       }
     }
 
-    console.log("cloudinary part starting...");
-
     // Cloudinary Part:
     // code that changes file to base64
     let secure_url = null;
@@ -95,11 +93,9 @@ exports.createTempAcc = async (req, res) => {
       secure_url = uploadedResult.secure_url;
       photoPublicId = uploadedResult.public_id;
     }
-    console.log("Cloudinary part completed");
 
     // Generates 6 digit otp
     const otp = generateOtp();
-    console.log("/signup: ", otp, "\n");
 
     const otpHash = await bcrypt.hash(otp, 10);
 
@@ -136,7 +132,7 @@ exports.createTempAcc = async (req, res) => {
       remainingResends: 3 - otpData.resendCount,
     });
   } catch (err) {
-    console.log("Signup error: ", err);
+    console.log("error: ", err);
     return res.status(500).json({
       success: false,
       message: "Internal server error.",
@@ -198,7 +194,6 @@ exports.verifyOtp = async (req, res, next) => {
 
     next();
   } catch (err) {
-    console.log("verify-otp catch");
     console.log(err.message);
     return res.status(500).json({
       success: false,
@@ -344,8 +339,6 @@ exports.sendOtp = async (req, res) => {
 
     // Generate new OTP
     const otp = generateOtp();
-
-    console.log("/sendOTP: ", otp, "\n");
 
     const otpHash = await bcrypt.hash(otp, 10);
 

@@ -15,8 +15,6 @@ const authToken = (req, res, next) => {
 
     req.userId = decoded.userId;
 
-    console.log("Successfully decoded JWT token");
-
     next();
   } catch (err) {
     return res.status(401).json({
