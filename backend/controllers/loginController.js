@@ -7,7 +7,6 @@ const generateToken = require("../utils/tokenGenerator.js");
 const { generateOtp } = require("../utils/otpGenerator.js");
 const { sendEmail } = require("../utils/mailer.js");
 
-// Small helper just to avoid repeating the email block 3 times
 const sendOtpEmail = async (email, fullname, otp) => {
   const subject = "Chat App Account - Verification Code";
   const htmlContent = `<div style="font-family: Arial, sans-serif; color: #333; padding: 20px">
@@ -220,7 +219,7 @@ exports.loginVerifyOtp = async (req, res) => {
 
     await OtpSchema.deleteOne({ email });
 
-    return res.status(202).json({
+    return res.status(200).json({
       success: true,
       message: "Correct OTP",
     });
@@ -242,12 +241,12 @@ exports.logout = async (req, res) => {
       sameSite: "lax",
     });
 
-    return res.status(202).json({
+    return res.status(200).json({
       success: true,
       message: "Successfully, logged Out",
     });
   } catch (err) {
-    return res.status(401).json({
+    return res.status(500).json({
       success: false,
       message: err.message,
     });

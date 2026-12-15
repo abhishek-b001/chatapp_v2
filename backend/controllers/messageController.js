@@ -9,7 +9,7 @@ exports.getMessages = async (req, res) => {
   const selectedContactId = req.params.selectedContact;
 
   if (!myId || !selectedContactId) {
-    return res.status(404).json({
+    return res.status(400).json({
       status: false,
       message: `MyId is ${myId}, \n SelectedId is ${selectedContactId}`,
     });
@@ -22,7 +22,7 @@ exports.getMessages = async (req, res) => {
       ],
     });
     if (!conversation) {
-      return res.status(202).json({
+      return res.status(200).json({
         status: true,
         messageList: [],
       });
@@ -34,7 +34,7 @@ exports.getMessages = async (req, res) => {
       conversationId: conv_id,
     }).sort({ createdAt: 1 });
 
-    return res.status(202).json({
+    return res.status(200).json({
       status: true,
       messageList,
     });

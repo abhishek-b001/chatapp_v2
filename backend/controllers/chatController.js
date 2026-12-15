@@ -188,7 +188,7 @@ exports.searchSelectContact = async (req, res) => {
     // 4. Notify receiver in real time
     io.to(`user:${receiverId}`).emit("new_connection_request", requestData);
 
-    return res.status(202).json({
+    return res.status(201).json({
       status: true,
       message: "request successfully send.",
       newConnection: {
@@ -270,13 +270,13 @@ exports.actionOnRequest = async (req, res) => {
       action,
     });
 
-    return res.status(202).json({
+    return res.status(200).json({
       status: true,
       message: `Successfull marked the request as ${action}`,
     });
   } catch (err) {
     console.log(err.message);
-    return res.json({
+    return res.status(500).json({
       status: false,
       message: err.message || "Something went wrong",
     });
