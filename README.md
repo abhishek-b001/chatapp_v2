@@ -14,17 +14,39 @@ A full-stack chat app where users can sign up, connect with other users, and exc
 
 ## Key features
 
-• Real-time messaging and online/offline presence
-• Text and image sharing
-• Secure OTP-based signup and login
-• JWT authentication using HTTP-only cookies
-• User search and contact requests
-• Accept/reject connection requests
-• Unread message indicators
-• Profile photo updates and account deletion
-• Cloudinary image storage
-• Brevo email delivery
-• bcrypt-secured OTP storage
+- Real-time messaging and online/offline presence
+- Text and image sharing
+- Secure OTP-based signup and login
+- JWT authentication using HTTP-only cookies
+- User search and contact requests
+- Accept/reject connection requests
+- Unread message indicators
+- Profile photo updates and account deletion
+- Cloudinary image storage
+- Brevo email delivery
+- bcrypt-secured OTP storage
+
+## Screenshots
+
+### Chat
+
+![Chat app interface](./screenshots/chat-screen.png)
+
+### Sign in
+
+![Sign-in screen](./screenshots/sign-in.png)
+
+### Sign up
+
+![Sign-up screen](./screenshots/sign-up.png)
+
+### Email verification
+
+![Email verification screen](./screenshots/email-verification.png)
+
+### Database schema
+
+![Chat app database schema](./screenshots/database-schema.png)
 
 ## Clone and run locally
 
