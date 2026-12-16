@@ -104,12 +104,19 @@ exports.getMe = async (req, res) => {
         const latestMessage = conversation
           ? await Message.findOne({ conversationId: conversation._id })
               .sort({ createdAt: -1 })
-              .select("createdAt")
+              .select("createdAt text image senderId")
           : null;
 
         return {
           ...contact,
           lastMessageAt: latestMessage?.createdAt || null,
+          lastMessage: latestMessage
+            ? {
+                text: latestMessage.text,
+                image: latestMessage.image,
+                senderId: latestMessage.senderId,
+              }
+            : null,
         };
       }),
     );
@@ -269,6 +276,26 @@ exports.actionOnRequest = async (req, res) => {
       contact_id: myId,
       action,
     });
+
+    if (action === "accepted") {
+      const onlineUsers = req.app.get("onlineUsers");
+      const senderIsOnline = onlineUsers.has(String(senderId));
+      const receiverIsOnline = onlineUsers.has(String(myId));
+
+      if (receiverIsOnline) {
+        io.to(`user:${senderId}`).emit("presence:update", {
+          userId: String(myId),
+          isOnline: true,
+        });
+      }
+
+      if (senderIsOnline) {
+        io.to(`user:${myId}`).emit("presence:update", {
+          userId: String(senderId),
+          isOnline: true,
+        });
+      }
+    }
 
     return res.status(200).json({
       status: true,

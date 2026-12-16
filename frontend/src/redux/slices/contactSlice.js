@@ -10,7 +10,11 @@ const contactSlice = createSlice({
   initialState,
   reducers: {
     setContacts: (state, action) => {
-      state.contacts = action.payload;
+      state.contacts = [...action.payload].sort(
+        (a, b) =>
+          new Date(b.lastMessageAt || 0).getTime() -
+          new Date(a.lastMessageAt || 0).getTime(),
+      );
     },
     acceptContact: (state, action) => {
       const contactId = action.payload;
@@ -23,6 +27,25 @@ const contactSlice = createSlice({
       const contactId = action.payload;
       state.contacts = state.contacts.filter((c) => c.contact_id !== contactId);
     },
+    updateContactProfile: (state, action) => {
+      const { userId, fullname, about, photo } = action.payload;
+      const contact = state.contacts.find(
+        (item) => String(item.contact_id) === String(userId),
+      );
+
+      if (contact) {
+        contact.contact_fullname = fullname;
+        contact.contact_about = about;
+        contact.contact_photo = photo;
+      }
+    },
+    removeContact: (state, action) => {
+      const userId = String(action.payload);
+      state.contacts = state.contacts.filter(
+        (contact) => String(contact.contact_id) !== userId,
+      );
+      state.onlineUsers = state.onlineUsers.filter((id) => id !== userId);
+    },
     addContact: (state, action) => {
       const newContact = action.payload;
 
@@ -34,6 +57,38 @@ const contactSlice = createSlice({
       if (!alreadyExists) {
         state.contacts.unshift(newContact);
       }
+    },
+    updateContactActivity: (state, action) => {
+      const { contactId, message, incrementUnread = false } = action.payload;
+      const contact = state.contacts.find(
+        (item) => String(item.contact_id) === String(contactId),
+      );
+
+      if (!contact) return;
+
+      contact.lastMessageAt = message.createdAt;
+      contact.lastMessage = {
+        text: message.text,
+        image: message.image,
+        senderId: message.senderId,
+      };
+
+      if (incrementUnread) {
+        contact.unreadCount = (contact.unreadCount || 0) + 1;
+      }
+
+      state.contacts.sort(
+        (a, b) =>
+          new Date(b.lastMessageAt || 0).getTime() -
+          new Date(a.lastMessageAt || 0).getTime(),
+      );
+    },
+    clearUnreadCount: (state, action) => {
+      const contact = state.contacts.find(
+        (item) => String(item.contact_id) === String(action.payload),
+      );
+
+      if (contact) contact.unreadCount = 0;
     },
     setOnlineUsers: (state, action) => {
       state.onlineUsers = action.payload;
@@ -59,7 +114,11 @@ export const {
   setContacts,
   acceptContact,
   rejectContact,
+  updateContactProfile,
+  removeContact,
   addContact,
+  updateContactActivity,
+  clearUnreadCount,
   setOnlineUsers,
   setUserOnline,
   setUserOffline,

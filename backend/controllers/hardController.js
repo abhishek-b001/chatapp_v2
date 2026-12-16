@@ -59,10 +59,11 @@ exports.deleteMe = async (req, res) => {
     // 7. Delete user
     await User.deleteOne({ _id: myId });
 
-    // 8. Disconnect user's active sockets
+    // Notify connected clients before disconnecting the deleted user's sessions.
     const io = req.app.get("io");
 
     if (io) {
+      io.emit("user:account_deleted", { userId: String(myId) });
       io.in(`user:${myId}`).disconnectSockets(true);
     }
 
@@ -112,6 +113,17 @@ exports.updatePhoto = async (req, res) => {
     // Delete old image only after the new image is saved
     if (oldPublicId) {
       await cloudinary.uploader.destroy(oldPublicId);
+    }
+
+    const io = req.app.get("io");
+
+    if (io) {
+      io.emit("user:profile_updated", {
+        userId: String(user._id),
+        fullname: user.fullname,
+        about: user.about,
+        photo: user.photo,
+      });
     }
 
     return res.status(200).json({

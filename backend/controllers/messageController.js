@@ -108,10 +108,16 @@ exports.sendMessage = async (req, res) => {
       image: imageUrl,
     });
 
-    // Emit to receiver
+    // Notify both participants so their other active sessions stay in sync.
     const io = req.app.get("io");
+    const realtimeMessage = {
+      ...newMessage.toObject(),
+      recipientId: selectedContactId.toString(),
+    };
 
-    io.to(`user:${selectedContactId}`).emit("new_message", newMessage);
+    io.to(`user:${selectedContactId}`)
+      .to(`user:${myId}`)
+      .emit("new_message", realtimeMessage);
 
     return res.status(201).json({
       status: true,

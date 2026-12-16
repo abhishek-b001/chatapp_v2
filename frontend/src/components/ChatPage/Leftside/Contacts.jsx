@@ -6,6 +6,7 @@ import {
   setMessagesLoading,
   setReceipent,
 } from "../../../redux/slices/chatSlice.js";
+import { clearUnreadCount } from "../../../redux/slices/contactSlice.js";
 import { useState } from "react";
 
 function Contacts() {
@@ -22,6 +23,7 @@ function Contacts() {
     if (contact.contact_status == "pending") return;
     setSelectedContact(contact.contact_id);
     dispatch(setReceipent(contact));
+    dispatch(clearUnreadCount(contact.contact_id));
 
     dispatch(setMessagesLoading(true));
     dispatch(setMessages([]));
@@ -39,16 +41,14 @@ function Contacts() {
 
   return (
     <>
-      <div className="mt-2">
-        {/* Title */}
-        <h2 className="px-1 text-[10px] font-medium uppercase tracking-wider text-[#777E75]">
-          Contacts
+      <div className="mt-1 flex min-h-0 flex-1 flex-col">
+        <h2 className="px-1 text-[10px] font-medium uppercase tracking-wider text-[#626776]">
+          Recent
         </h2>
 
-        {/* List */}
-        <div className="mt-3">
+        <div className="mt-2 overflow-y-auto">
           {contacts.length === 0 && (
-            <p className="px-1 font-cormorant text-[18px] italic text-[#777E75]">
+            <p className="px-1 font-cormorant text-[18px] italic text-[#626776]">
               Your people will appear here.
             </p>
           )}

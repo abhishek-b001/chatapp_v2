@@ -3,23 +3,14 @@ import Searchbar from "./Searchbar.jsx";
 
 function Sidebar() {
   return (
-    <>
-      <aside className="p-4 w-1/4 max-w-90 min-w-70 border-r-[1.5px] border-[#E1E3DB] rounded-l-2xl font-inter text-[#202D28]">
-        {/* Headline */}
-        <h1 className="text-3xl my-3 font-cormorant font-medium">
+      <aside className="flex max-h-[42%] w-full shrink-0 flex-col overflow-y-auto border-b border-[#D9D6CF] bg-[#F5F4F1] p-4 font-inter text-[#171A24] sm:max-h-none sm:w-80 sm:border-b-0 sm:border-r lg:w-1/4 lg:max-w-90 lg:min-w-70 lg:p-5">
+        <h1 className="my-2 font-cormorant text-3xl font-medium">
           Conversations
         </h1>
 
-        {/* Search bar */}
         <Searchbar />
-
-        {/* Most Chat contacts */}
-        {/* <QuickContacts /> */}
-
-        {/* All Contacts */}
         <Contacts />
       </aside>
-    </>
   );
 }
 

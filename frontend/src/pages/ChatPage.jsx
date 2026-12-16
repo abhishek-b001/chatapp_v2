@@ -4,7 +4,13 @@ import { useDispatch, useSelector } from "react-redux";
 import Sidebar from "../components/ChatPage/Leftside/Sidebar.jsx";
 import MessageScreen from "../components/ChatPage/Rightside/MessageScreen.jsx";
 
-import { setMyself, addMessage } from "../redux/slices/chatSlice.js";
+import {
+  setMyself,
+  addMessage,
+  updateMyProfile,
+  updateSelectedContact,
+  markContactDeleted,
+} from "../redux/slices/chatSlice.js";
 
 import {
   setContacts,
@@ -14,6 +20,10 @@ import {
   setOnlineUsers,
   setUserOnline,
   setUserOffline,
+  updateContactActivity,
+  clearUnreadCount,
+  updateContactProfile,
+  removeContact,
 } from "../redux/slices/contactSlice.js";
 
 import API from "../api/axios.js";
@@ -96,9 +106,28 @@ function ChatPage() {
     // Incoming message
     const handleNewMessage = (message) => {
       const currentContact = selectedContactRef.current;
+      const senderId = String(message.senderId);
+      const currentUserId = String(user._id);
+      const contactId =
+        senderId === currentUserId ? message.recipientId : message.senderId;
 
-      if (String(message.senderId) === String(currentContact?.contact_id)) {
+      if (!contactId) return;
+
+      const isCurrentConversation =
+        String(currentContact?.contact_id) === String(contactId);
+
+      dispatch(
+        updateContactActivity({
+          contactId,
+          message,
+          incrementUnread:
+            senderId !== currentUserId && !isCurrentConversation,
+        }),
+      );
+
+      if (isCurrentConversation) {
         dispatch(addMessage(message));
+        dispatch(clearUnreadCount(contactId));
       }
     };
 
@@ -113,8 +142,29 @@ function ChatPage() {
       }
     };
 
+    const handleProfileUpdated = (profile) => {
+      dispatch(updateMyProfile(profile));
+      dispatch(updateContactProfile(profile));
+      dispatch(updateSelectedContact(profile));
+    };
+
+    const handleAccountDeleted = ({ userId }) => {
+      if (String(userId) === String(user._id)) {
+        socket.disconnect();
+        navigate("/", { replace: true });
+        return;
+      }
+
+      dispatch(removeContact(userId));
+      dispatch(markContactDeleted(userId));
+    };
+
     const handleConnectError = (err) => {
       console.error("Socket error:", err.message);
+    };
+
+    const handleConnect = () => {
+      console.info("Socket connected:", socket.id);
     };
 
     // Register listeners
@@ -123,8 +173,10 @@ function ChatPage() {
     socket.on("new_connection_request", handleNewRequest);
     socket.on("new_message", handleNewMessage);
     socket.on("connection_request_updated", handleRequestUpdate);
+    socket.on("user:profile_updated", handleProfileUpdated);
+    socket.on("user:account_deleted", handleAccountDeleted);
 
-    socket.on("connect");
+    socket.on("connect", handleConnect);
     socket.on("connect_error", handleConnectError);
 
     // Connect once
@@ -136,13 +188,15 @@ function ChatPage() {
       socket.off("new_connection_request", handleNewRequest);
       socket.off("new_message", handleNewMessage);
       socket.off("connection_request_updated", handleRequestUpdate);
+      socket.off("user:profile_updated", handleProfileUpdated);
+      socket.off("user:account_deleted", handleAccountDeleted);
 
-      socket.off("connect");
+      socket.off("connect", handleConnect);
       socket.off("connect_error", handleConnectError);
 
       socket.disconnect();
     };
-  }, [user?._id, dispatch]);
+  }, [user?._id, dispatch, navigate]);
 
   if (!user) {
     return <p>Loading...</p>;
@@ -154,7 +208,7 @@ function ChatPage() {
       <Header />
 
       {/* Chat layout */}
-      <div className="flex flex-1 min-h-0 overflow-hidden border-[1.5px] border-[#E1E3DB] mt-4 rounded-2xl bg-[#F5F4F1] shadow-2xl">
+      <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border-[1.5px] border-[#D9D6CF] bg-[#F5F4F1] shadow-2xl sm:flex-row">
         <Sidebar />
         <MessageScreen />
       </div>

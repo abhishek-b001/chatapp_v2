@@ -14,28 +14,32 @@ const authRouter = require("./routes/authRoute.js");
 const chatRouter = require("./routes/chatRoute.js");
 const { getAcceptedContactIds } = require("./utils/socketHelper.js");
 
-dotenv.config();
+dotenv.config({
+  path: path.resolve(__dirname, "../.env"),
+});
 
 const _dirname = path.resolve();
 const app = express();
 const server = http.createServer(app);
+const allowedOrigins = [
+  process.env.FRONTEND_SERVER,
+  process.env.BACKEND_SERVER,
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+].filter(Boolean);
+const corsOptions = {
+  origin: allowedOrigins,
+  credentials: true,
+};
 const io = new Server(server, {
-  cors: {
-    origin: "https://chatapp-v2-u6h4.onrender.com",
-    credentials: true,
-  },
+  cors: corsOptions,
 });
 
 // Store online users and their socket connections
 const onlineUsers = new Map();
 app.set("onlineUsers", onlineUsers);
 
-app.use(
-  cors({
-    origin: "https://chatapp-v2-u6h4.onrender.com",
-    credentials: true,
-  }),
-);
+app.use(cors(corsOptions));
 
 app.use(cookieParser());
 

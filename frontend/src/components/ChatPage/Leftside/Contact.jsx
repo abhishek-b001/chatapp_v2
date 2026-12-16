@@ -37,10 +37,17 @@ function Contact(props) {
   const dispatch = useDispatch();
 
   const onlineUsers = useSelector((state) => state.contactList.onlineUsers);
+  const myProfileId = useSelector((state) => state.chatAction.myProfile?._id);
 
   const isOnline = onlineUsers.includes(String(data.contact_id));
   const isPending = data?.contact_status?.toLowerCase() === "pending";
   const isReceived = data?.request_type?.toLowerCase() === "received";
+  const latestMessage = data.lastMessage;
+  const latestMessageText =
+    latestMessage?.text || (latestMessage?.image ? "Photo" : data.contact_about);
+  const latestMessagePreview = latestMessage
+    ? `${String(latestMessage.senderId) === String(myProfileId) ? "You: " : ""}${latestMessageText}`
+    : data.contact_about;
 
   const onAccept = async (senderId) => {
     const response = await API.post("/chat/me/search/action", {
@@ -73,15 +80,14 @@ function Contact(props) {
   return (
     <div
       onClick={isPending ? undefined : props.onClick}
-      className={`group mb-1 flex items-center gap-3 rounded-xl p-3 transition-colors duration-200 ${
+      className={`group mb-1 flex cursor-pointer items-center gap-3 rounded-xl p-2.5 transition-colors duration-200 ${
         props.selected
-          ? "bg-[#e5f1dd]"
+          ? "bg-[#EEEFFD]"
           : isPending
-            ? ""
-            : "cursor-pointer hover:bg-[#ECEEE6]"
+            ? "cursor-default"
+            : "hover:bg-[#ECEBF2]"
       }`}
     >
-      {/* Avatar + online dot */}
       <div className="relative shrink-0 rounded-full">
         <img
           src={data.contact_photo || User}
@@ -92,45 +98,43 @@ function Contact(props) {
         {isOnline && (
           <div
             title="Online"
-            className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-[#638D68] border-2 ${
-              props.selected ? "border-[#E7EDE3]" : "border-[#F5F4F1]"
+            className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#F5F4F1] bg-[#638D68] ${
+              props.selected ? "border-[#EEEFFD]" : ""
             }`}
           />
         )}
       </div>
 
-      {/* Name, time, preview, status */}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-baseline justify-between gap-2">
-          <h1 className="truncate text-[14px] font-medium text-[#202D28]">
+          <h1 className="truncate text-[13px] font-semibold text-[#171A24]">
             {data.contact_fullname}
           </h1>
-          <span className="shrink-0 text-[10px] text-[#777E75]">
+          <span className="shrink-0 text-[10px] text-[#626776]">
             {formatContactTime(data.lastMessageAt)}
           </span>
         </div>
 
         <div className="flex min-h-6 items-center justify-between gap-2">
-          <p className="truncate text-[12px] text-[#777E75]">
-            {data.contact_about}
+          <p className="truncate text-[11px] text-[#626776]">
+            {latestMessagePreview}
           </p>
 
-          {/* Unread count (shows only if your contact has an unreadCount) */}
           {!isPending && data.unreadCount > 0 && (
-            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#315847] px-1.5 text-[10px] font-semibold text-white">
+            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#4B4FE0] px-1.5 text-[10px] font-semibold text-white">
               {data.unreadCount}
             </span>
           )}
 
           {isPending && !isReceived && (
-            <div className="shrink-0 rounded-full bg-linear-to-tr from-[#D45BC0] to-[#9B5CDC] px-2.5 py-0.5 text-[10px] font-medium text-white shadow-sm">
+            <div className="shrink-0 rounded-full bg-[#4B4FE0] px-2.5 py-0.5 text-[10px] font-medium text-white shadow-sm">
               Sent
             </div>
           )}
 
           {isPending && isReceived && (
             <>
-              <div className="shrink-0 rounded-full bg-linear-to-tr from-[#D45BC0] to-[#9B5CDC] px-2.5 py-0.5 text-[10px] font-medium text-white shadow-sm group-hover:hidden">
+              <div className="shrink-0 rounded-full bg-[#4B4FE0] px-2.5 py-0.5 text-[10px] font-medium text-white shadow-sm group-hover:hidden">
                 Received
               </div>
 
@@ -141,7 +145,7 @@ function Contact(props) {
                     e.stopPropagation();
                     onAccept?.(data.contact_id);
                   }}
-                  className="cursor-pointer rounded-full bg-linear-to-tr from-[#D45BC0] to-[#9B5CDC] p-1 text-white shadow-sm transition-all hover:brightness-110 active:scale-95"
+                  className="cursor-pointer rounded-full bg-[#4B4FE0] p-1 text-white shadow-sm transition-all hover:bg-[#3D41C5] active:scale-95"
                   title="Accept"
                   aria-label="Accept request"
                 >

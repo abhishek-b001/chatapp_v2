@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 
 import API from "../../../api/axios.js";
 import { addMessage } from "../../../redux/slices/chatSlice.js";
+import { updateContactActivity } from "../../../redux/slices/contactSlice.js";
 
 function TypingBox() {
   const [text, setText] = useState("");
@@ -14,6 +15,7 @@ function TypingBox() {
   const dispatch = useDispatch();
 
   const receipent = useSelector((state) => state.chatAction.receipent);
+  const recipientName = receipent?.contact_fullname?.split(" ")[0] || "someone";
 
   // Create and clean up preview URL
   const previewUrl = useMemo(() => {
@@ -81,7 +83,14 @@ function TypingBox() {
       const response = await API.post(`/chat/me/${selectedContact}`, formData);
 
       if (response.data.status) {
-        dispatch(addMessage(response.data.data));
+        const newMessage = response.data.data;
+        dispatch(addMessage(newMessage));
+        dispatch(
+          updateContactActivity({
+            contactId: selectedContact,
+            message: newMessage,
+          }),
+        );
 
         setText("");
         removeImage();
@@ -97,7 +106,7 @@ function TypingBox() {
   };
 
   return (
-    <div className="relative px-8 pt-3 pb-4 bg-white rounded-br-2xl">
+    <div className="relative border-t border-[#E8E6E0] bg-white px-5 py-3 sm:px-6 lg:px-8">
       {/* Floating image preview */}
       {previewUrl && (
         <div className="absolute bottom-full left-8 mb-2 z-30">
@@ -123,14 +132,14 @@ function TypingBox() {
       {/* Message input */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-xl px-2 py-1.5 flex items-center bg-[#F5F4F1] border border-[#E1E3DB]"
+        className="flex items-center rounded-xl border border-[#E4E2DC] bg-[#F5F4F1] px-2 py-1.5"
       >
         <label
           htmlFor="upload-image"
           className={`cursor-pointer p-1 rounded-lg transition-colors ${
             selectedImage
-              ? "text-[#315847] bg-[#E1EAE4]"
-              : "text-[#202D28] hover:bg-[#EAE9E5]"
+              ? "bg-[#EEEFFD] text-[#4B4FE0]"
+              : "text-[#626776] hover:bg-[#ECEBF2]"
           }`}
         >
           <Paperclip className="w-5 h-5" />
@@ -149,14 +158,14 @@ function TypingBox() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           type="text"
-          placeholder="Write a message..."
-          className="text-[14px] text-[#202D28] placeholder:text-[#202D28] outline-none flex-1 bg-transparent px-2 py-2"
+          placeholder={`Write to ${recipientName}...`}
+          className="flex-1 bg-transparent px-2 py-2 text-[13px] text-[#171A24] outline-none placeholder:text-[#626776]"
         />
 
         <button
           type="submit"
           disabled={isSending || (!text.trim() && !selectedImage)}
-          className="w-9 h-9 flex items-center justify-center bg-[#315847] text-white rounded-xl hover:bg-[#284B3B] disabled:opacity-50 transition-colors"
+          className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#4B4FE0] text-white transition-colors hover:bg-[#3D41C5] disabled:opacity-50"
         >
           <ArrowUp size={20} />
         </button>

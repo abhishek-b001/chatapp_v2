@@ -3,6 +3,8 @@ import { useState, useEffect } from "react";
 import API from "../../../api/axios.js";
 import { useDispatch } from "react-redux";
 import { addContact } from "../../../redux/slices/contactSlice.js";
+import { socket } from "../../../socket/socket.js";
+import User from "../../../assets/User.png";
 
 function Searchbar() {
   const [searchname, setSearchname] = useState("");
@@ -29,6 +31,36 @@ function Searchbar() {
     getSearchUsers();
   }, [searchname]);
 
+  useEffect(() => {
+    const handleProfileUpdated = (profile) => {
+      setSearchResults((users) =>
+        users.map((user) =>
+          String(user._id) === String(profile.userId)
+            ? {
+                ...user,
+                fullname: profile.fullname,
+                photo: profile.photo,
+              }
+            : user,
+        ),
+      );
+    };
+
+    const handleAccountDeleted = ({ userId }) => {
+      setSearchResults((users) =>
+        users.filter((user) => String(user._id) !== String(userId)),
+      );
+    };
+
+    socket.on("user:profile_updated", handleProfileUpdated);
+    socket.on("user:account_deleted", handleAccountDeleted);
+
+    return () => {
+      socket.off("user:profile_updated", handleProfileUpdated);
+      socket.off("user:account_deleted", handleAccountDeleted);
+    };
+  }, []);
+
   const handleSubmit = async (user) => {
     const response = await API.post("/chat/me/search", {
       receiverId: user._id,
@@ -52,9 +84,9 @@ function Searchbar() {
 
   return (
     <>
-      <div className="relative w-full my-5">
+      <div className="relative my-4 w-full">
         {/* Search Bar */}
-        <div className="bg-[#FFFFFF] text-[#777E75] p-3 border border-[#E2E1D9] rounded-xl w-full my-5 flex items-center">
+        <div className="flex w-full items-center rounded-xl border border-[#D9D6CF] bg-white p-3 text-[#626776]">
           <label htmlFor="search">
             <Search className="w-4 h-4 mr-3" />
           </label>
@@ -64,13 +96,13 @@ function Searchbar() {
             type="text"
             id="search"
             placeholder="Find someone"
-            className="text-[12px] w-full outline-none"
+            className="w-full text-[12px] text-[#171A24] outline-none placeholder:text-[#626776]"
           />
         </div>
 
         {/* We get searchResults as [{}, {}, ...] */}
         {searchname.trim() && (
-          <div className="absolute top-full left-0 mt-2 w-full bg-white border border-[#E2E1D9] rounded-lg z-50 max-h-64 overflow-y-auto">
+          <div className="absolute left-0 top-full z-50 mt-2 max-h-64 w-full overflow-y-auto rounded-lg border border-[#D9D6CF] bg-white">
             {searchResults.length > 0 ? (
               searchResults.map((user) => (
                 <div
@@ -79,7 +111,7 @@ function Searchbar() {
                 >
                   <img
                     src={
-                      user.photo && user.photo !== "none" ? user.photo : null
+                      user.photo && user.photo !== "none" ? user.photo : User
                     }
                     alt="Leo"
                     className="w-9 h-9 rounded-full object-cover"

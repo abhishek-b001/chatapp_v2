@@ -12,6 +12,8 @@ function MessageScreen() {
   const messages = useSelector((state) => state.chatAction.messages);
 
   const myProfile = useSelector((state) => state.chatAction.myProfile);
+  const onlineUsers = useSelector((state) => state.contactList.onlineUsers);
+  const isContactOnline = onlineUsers.includes(String(receipent?.contact_id));
 
   const messagesLoading = useSelector(
     (state) => state.chatAction.messagesLoading,
@@ -24,8 +26,30 @@ function MessageScreen() {
     });
   }, [messages]);
 
+  const formatMessageDate = (value) => {
+    const date = new Date(value);
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+
+    const formattedDate = date.toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+    });
+
+    if (date.toDateString() === today.toDateString()) {
+      return `Today, ${formattedDate}`;
+    }
+
+    if (date.toDateString() === yesterday.toDateString()) {
+      return `Yesterday, ${formattedDate}`;
+    }
+
+    return formattedDate;
+  };
+
   return (
-    <main className="flex flex-col flex-1 min-h-0 overflow-hidden font-inter bg-white text-[#202D28] rounded-r-2xl">
+    <main className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white font-inter text-[#171A24]">
       {!receipent ? (
         <div className="flex flex-1 justify-center items-center">
           <h1>Open any Chat, to see or start Conversation</h1>
@@ -33,54 +57,86 @@ function MessageScreen() {
       ) : (
         <>
           {/* Header */}
-          <div className="flex items-center justify-between border-b-[1.5px] border-[#E1E3DB] p-4">
+          <div className="flex items-center justify-between border-b border-[#D9D6CF] px-5 py-3.5">
             <div className="flex items-center gap-3">
-              <div className="relative rounded-full  shrink-0">
+              <div className="relative shrink-0 rounded-full">
                 <img
-                  src={receipent.contact_photo || User}
+                  src={
+                    receipent.contact_photo &&
+                    receipent.contact_photo !== "none"
+                      ? receipent.contact_photo
+                      : User
+                  }
                   alt={receipent.contact_fullname}
-                  className="w-9 h-9 rounded-full object-cover"
+                  className="w-10 h-10 rounded-full object-cover"
                 />
+                {isContactOnline && (
+                  <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#638D68]" />
+                )}
               </div>
 
-              <div className="ml-2 flex flex-col">
-                <h1 className="text-[16px] font-semibold">
+              <div className="flex flex-col">
+                <h1 className="text-[14px] font-semibold">
                   {receipent.contact_fullname}
                 </h1>
+                <span
+                  title={receipent.contact_about || undefined}
+                  className="max-w-56 truncate text-[11px] text-[#626776]"
+                >
+                  {receipent.accountDeleted
+                    ? "Account deleted"
+                    : receipent.contact_about ||
+                      (isContactOnline ? "Online now" : "Offline")}
+                </span>
               </div>
             </div>
 
-            <h1 className="text-[18px] font-cormorant italic text-gray-500">
+            <h1 className="text-[16px] font-cormorant italic text-[#626776]">
               Just the two of you.
             </h1>
           </div>
 
           {/* Chat messages */}
-          <div className="flex flex-col flex-1 px-10 py-6 w-full text-[14px] overflow-y-auto min-h-0">
-            {messagesLoading ? (
+          <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto px-5 py-5 text-[13px] sm:px-8 lg:px-10">
+            {receipent.accountDeleted ? (
+              <div className="flex flex-1 items-center justify-center">
+                <p className="text-[#626776]">
+                  This account is no longer available.
+                </p>
+              </div>
+            ) : messagesLoading ? (
               <div className="flex flex-1 justify-center items-center">
-                <p className="text-gray-500">Loading messages...</p>
+                <p className="text-[#626776]">Loading messages...</p>
               </div>
             ) : messages.length === 0 ? (
               <div className="flex flex-1 justify-center items-center">
-                <p className="text-gray-500">Let's start a conversation!</p>
+                <p className="text-[#626776]">
+                  Let&apos;s start a conversation!
+                </p>
               </div>
             ) : (
-              messages.map((message) => (
-                <Messages
-                  key={message._id}
-                  sender={message.senderId === myProfile._id}
-                  text={message.text}
-                  createdTime={message.createdAt}
-                  image={message.image}
-                />
-              ))
+              <>
+                <div className="mb-5 flex items-center gap-3 text-[12px] text-[#626776]">
+                  <span className="h-px flex-1 bg-[#E8E6E0]" />
+                  <span>{formatMessageDate(messages[0].createdAt)}</span>
+                  <span className="h-px flex-1 bg-[#E8E6E0]" />
+                </div>
+                {messages.map((message) => (
+                  <Messages
+                    key={message._id}
+                    sender={String(message.senderId) === String(myProfile._id)}
+                    text={message.text}
+                    createdTime={message.createdAt}
+                    image={message.image}
+                  />
+                ))}
+              </>
             )}
 
             <div ref={bottomRef} />
           </div>
 
-          <TypingBox />
+          {!receipent.accountDeleted && <TypingBox />}
         </>
       )}
     </main>
